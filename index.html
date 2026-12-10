@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>金铲铲 S19 阵容模拟器</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0e1721">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>#pwaInstall{padding:3px 8px;font-size:12px;margin-left:6px;vertical-align:middle}#pwaNotice{font-size:12px;color:#a9b8c5;margin-top:3px}#pwaNotice:empty{display:none}</style>
+<style>
+:root{--bg:#0e1721;--panel:#172634;--line:#354653;--text:#e5edf3;--muted:#a9b8c5;--gold:#e4bd70;--cellW:calc(100% / 7.5);color-scheme:dark;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:auto;padding:16px}
+header{margin-bottom:16px}h1{font-size:24px;margin:0 0 5px}h2{font-size:17px;margin:0 0 12px}
+.muted,small{color:var(--muted);font-size:12px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 6px 22px rgba(0,0,0,.15)}
+button,input,select{font:inherit;color:inherit;background:#203342;border:1px solid #425665;border-radius:9px;padding:9px 10px;min-width:0}
+button{cursor:pointer;touch-action:manipulation}button:active{transform:scale(.98)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.toolbar input{flex:1;min-width:120px}.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+ .board-wrap{padding:4px 0 10px}.board{width:100%;line-height:0}.board-svg{display:block;width:100%;height:auto;overflow:visible;user-select:none;touch-action:manipulation}.board-svg .hit{cursor:pointer;outline:none}.board-svg .hit:focus-visible{stroke:#fff;stroke-width:3}.board-svg .unit-title{font-weight:750;fill:#fff;paint-order:stroke;stroke:#0c1420;stroke-width:2.5;stroke-linejoin:round}.board-svg .unit-stars{fill:#ffe088;font-weight:800;paint-order:stroke;stroke:#10131a;stroke-width:2;stroke-linejoin:round}.hexborder,.hexbody{display:block;width:100%;height:100%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);overflow:hidden}.hexborder{padding:2px;background:var(--cost,#405460)}.hexbody{background:#10212c}.heximg{display:block;width:100%;height:100%;object-fit:cover;object-position:center}.libthumb,.editthumb{aspect-ratio:0.8660254038!important;height:auto!important}.board-legend{display:flex;flex-wrap:wrap;gap:8px 11px;font-size:11px;color:var(--muted);line-height:1.4;margin-top:8px}.board-legend span{display:inline-flex;align-items:center;gap:4px}.board-legend i{width:9px;height:9px;display:inline-block;background:var(--cost);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.unitgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
+.unit{display:flex;align-items:center;text-align:left;gap:8px;border-left:3px solid var(--cost);min-height:76px;padding:8px;overflow:hidden}
+.unit.on{background:#32444e;box-shadow:inset 0 0 0 1px var(--cost)}
+.unit .meta{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.unit strong,.edithead strong{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.unit small{line-height:1.28;display:block;overflow:hidden}
+.libthumb{width:48px;height:44px;flex:0 0 auto;display:block}
+.libthumb .hexborder{padding:2px}
+.libthumb .heximg{transform:none}
+.costtitle{margin:14px 0 7px;font-size:13px;font-weight:700}
+.trait{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:8px 0;border-bottom:1px solid #2b3c49}.trait:last-child{border:0}.trait.off{opacity:.68}
+.traitname{text-align:left;background:none;border:0;padding:0;font-weight:700;color:inherit}.traitname.active{color:var(--gold)}
+.tier{display:inline-block;font-size:11px;padding:2px 6px;border-radius:999px;margin:2px 4px 0 0;background:#2c3b48;color:#b1bfcb}.tier.on{background:#b88d47;color:#0c1820;font-weight:700}
+.count{font-size:18px;font-weight:800;align-self:center}
+.extras{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.extras button{padding:1px 6px}
+.note{font-size:12px;color:#b7c5d0;line-height:1.65}.notice{color:#f4cd80;min-height:20px;font-size:13px}.pill{display:inline-flex;gap:6px;align-items:center;background:#243744;padding:4px 7px;border-radius:999px}a{color:#b4d7ff}
+#edit{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}#edit:empty{display:none}
+.edithead{display:flex;gap:10px;align-items:center;min-width:0}.edithead .meta{min-width:0}
+.editthumb{width:64px;height:58px;flex:0 0 auto;display:block}
+@media (max-width: 760px){
+  main{padding:10px}
+  .layout{display:block}
+  .toolbar{gap:7px}
+  .unitgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .unit{min-height:72px;padding:7px}
+  .libthumb{width:44px;height:40px}
+  .editthumb{width:56px;height:52px}
+}
+
+.opt-jump{font-size:13px;font-weight:650;text-decoration:none;padding:6px 0}.opt-locks{display:flex;flex-wrap:wrap;gap:6px}.opt-lock{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#203342}.opt-lock input,.opt-check input{accent-color:#e4bd70;width:16px;height:16px;margin:0 3px 0 0}.opt-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0 0 10px;min-width:0}.opt-options label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}.opt-options select{width:100%;font-size:14px}.opt-options .opt-check{flex-direction:row;align-items:center;align-self:center;line-height:1.5}.opt-primary{background:#e4bd70;color:#172634;border-color:#e4bd70;font-weight:750;flex:1;max-width:230px}button:disabled{opacity:.45;cursor:default}.opt-result{border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:10px;background:#13222e}.opt-result-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.opt-result-head span{font-size:12px;color:var(--gold);flex:1}.opt-result-head button{font-size:13px;padding:6px 12px}.opt-units{display:flex;flex-wrap:wrap;gap:8px 5px;margin:6px 0 9px}.opt-unit{display:flex;flex-direction:column;align-items:center;gap:2px;width:53px;min-width:0}.opt-unit small{font-size:10px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.opt-unit.locked small{color:var(--gold)}.opt-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}.opt-chips span{background:#283c48;color:#e4bd70;border-radius:4px;font-size:12px;padding:3px 6px}#optimizer{scroll-margin-top:12px}@media(max-width:760px){.opt-options{grid-template-columns:repeat(2,minmax(0,1fr))}.opt-unit{width:46px}}
+
+.trait-source{font-size:11px;color:var(--muted);line-height:1.55;margin-bottom:8px}.trait{padding:10px 0;align-items:start}.trait .count{align-self:start;margin-top:1px}.trait.off{opacity:1}.trait.off .traitname,.trait.off .count{color:#a9b8c5}.trait-detail{grid-column:1/-1;font-size:12px;line-height:1.65;color:#c5d3df;min-width:0;margin:3px 0 0}.trait-detail p{margin:0 0 5px}.trait-stage{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:7px;padding:3px 5px;border-radius:5px;color:#aabac7}.trait-stage .tier{margin:1px 0 0;text-align:center;padding:1px 4px;line-height:1.6}.trait-stage.current{background:#e4bd7012;color:#f2d594;box-shadow:inset 2px 0 #e4bd70}.trait-stage.reached{color:#e0d1ad}.trait-detail .trait-stage:last-child{margin-bottom:2px}.trait-note-extra{color:#e0c58f;font-size:11px;margin-top:5px}
+.db-info{display:grid;grid-template-columns:1fr;gap:4px;margin-bottom:12px;overflow-wrap:anywhere}.db-label{display:grid;gap:5px;margin:9px 0}.db-label input{width:100%;font-size:13px}.db-check{display:flex;align-items:center;gap:6px;margin:8px 0}#dbSettings{margin:12px 0}#dbSettings summary{cursor:pointer;color:var(--gold)}#dbHistory{flex:1;min-width:0}#dbStatus{margin:6px 0;color:#e4bd70;overflow-wrap:anywhere}button:disabled{opacity:.5;cursor:default}
+.board-svg{touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none}.board-svg .hit{cursor:grab}.board-svg .drag-ghost,.board-svg .drag-target{pointer-events:none}.board-svg .drag-target{fill:#fff4bc33;stroke:#fff4bc;stroke-width:3;stroke-linejoin:round}.board-svg .drag-ghost{opacity:.94;filter:drop-shadow(0 3px 4px #0009)}.heximg{object-position:85% center;-webkit-user-drag:none}
+
+/* V1.10: borderless six-column roster. */
+.quick-picker{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;scroll-margin-top:12px;min-width:0}
+.picker-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.cost-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:8px}
+.cost-tab{font-size:13px;font-weight:750;line-height:1.2;min-height:44px;padding:5px 0;color:var(--fee);border:1px solid #465866;position:relative;background:#14232e;white-space:nowrap}
+.cost-tab[aria-pressed="true"]{border:2px solid var(--fee);background:#304350;box-shadow:inset 0 -3px 0 var(--fee)}
+.picker-filters{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:6px;margin-bottom:8px}
+.picker-filters input,.picker-filters select{width:100%;font-size:13px;min-height:38px;padding:7px}
+.picker-library{max-height:none;overflow:visible;padding:2px 2px 3px;min-width:0;touch-action:pan-y pinch-zoom}.picker-library .unit,.picker-library .unit *{touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none}.picker-library img{-webkit-user-drag:none}
+.picker-library .unitgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 2px}
+.picker-library .unit{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:2px;min-height:0;padding:2px 0;border:0;border-radius:0;min-width:0;text-align:center;background:transparent;box-shadow:none}
+.picker-library .unit.on{background:transparent;box-shadow:none}.picker-library .unit.on strong{color:var(--cost)}.picker-library .unit.on .libthumb{filter:drop-shadow(0 0 3px var(--cost))}
+.picker-library .libthumb{width:min(44px,94%);aspect-ratio:.8660254038!important;height:auto!important;flex:0 0 auto}
+.picker-library .unit strong{font-size:11px;line-height:1.25;max-width:100%;text-overflow:ellipsis;white-space:nowrap}
+.picker-library .selected-mark{position:absolute;top:0;right:0;border-radius:50%;width:17px;height:17px;background:#d9e8dd;color:#13251b;font-size:12px;font-weight:900;line-height:17px;text-align:center;box-shadow:0 1px 3px #0008}
+.picker-library .costtitle{margin:8px 0 5px}.picker-library .costtitle:first-child{margin-top:0}
+.picker-hint{margin-top:5px}
+#notice:empty{min-height:0}#notice:not(:empty){padding:5px 0}
+@media(max-width:360px){.cost-tab{font-size:12px}.picker-library .unit strong{font-size:10px}.picker-library .libthumb{width:min(40px,94%)}}
+@media(min-width:761px){.picker-library .unitgrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* V1.14: compact mobile board and picker; range-based initial placement. */
+.board-panel .board-wrap{padding:0 0 2px}
+.board-panel .board-legend{margin-top:3px;gap:3px 8px;line-height:1.2;font-size:10px}
+.board-panel .board-legend span{gap:3px}
+.board-panel .board-legend i{width:8px;height:8px}
+.quick-picker{margin-top:5px;padding-top:5px}
+.picker-heading{margin-bottom:3px;gap:3px;line-height:1.25;font-size:14px}
+.picker-heading .muted{font-size:11px}
+.cost-tabs{gap:3px;margin-bottom:4px}
+.cost-tab{min-height:30px;padding:3px 0;border-radius:6px;line-height:1.15;font-size:12px}
+.cost-tab[aria-pressed="true"]{border:2px solid var(--fee);box-shadow:none}
+.picker-filters{gap:4px;margin-bottom:4px}
+.picker-filters input,.picker-filters select{min-height:30px;height:30px;padding:3px 5px;border-radius:6px;font-size:12px;line-height:1.2}
+.picker-library{padding:0}
+.picker-library .unitgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:1px 0}
+.picker-library .unit{padding:0;gap:0;line-height:1;min-height:0;overflow:visible}
+.picker-library .libthumb{width:min(42px,98%)}
+.picker-library .unit strong{font-size:10px;line-height:1.2;margin:0;max-width:100%}
+.picker-library .selected-mark{width:14px;height:14px;font-size:10px;line-height:14px;right:2px}
+.picker-library .costtitle{margin:4px 0 2px;font-size:11px}
+#notice:not(:empty){padding:2px 0;font-size:11px;min-height:0;line-height:1.25}
+@media(max-width:760px){
+ .board-panel{padding:8px;margin-bottom:8px}
+ .board-panel>h2{font-size:15px;margin-bottom:5px}
+ .board-panel>.toolbar{gap:4px;margin-bottom:5px;font-size:13px}
+ .board-panel>.toolbar button,.board-panel>.toolbar select{padding:4px 6px;border-radius:6px}
+ .board-panel>.toolbar .opt-jump{font-size:11px;padding:2px 0}
+ .board-panel #edit{padding-top:5px;margin-top:5px}
+}
+@media(max-width:360px){.picker-library .libthumb{width:min(39px,98%)}.cost-tab{font-size:11px}.picker-library .unit strong{font-size:9.5px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>金铲铲 · 阵容模拟器</h1>
+  <div class="muted" id="versionLabel"></div><a class="opt-jump" href="#database">游戏数据库 / 更新设置 ↓</a><button id="pwaInstall" hidden>安装到桌面</button><div id="pwaNotice" role="status"></div>
+</header>
+<div class="layout">
+  <div>
+    <section class="board-panel">
+      <h2>阵容棋盘</h2>
+      <div class="toolbar">
+        <label>人口 <select id="level"></select></label>
+        <strong id="pop"></strong>
+        <button id="clear">清空</button>
+        <button id="copy">复制阵容</button><a class="opt-jump" href="#optimizer">自动补羁绊 ↓</a>
+      </div>
+      <div class="board-wrap"><div id="board" class="board"></div><div id="boardLegend" class="board-legend"></div></div>
+      <div id="edit"></div>
+      <div id="notice" class="notice" aria-live="polite"></div>
+      <div id="quickPicker" class="quick-picker" aria-label="快速选择棋子">
+        <div class="picker-heading"><strong>快速选棋</strong><span id="pickerCount" class="muted" aria-live="polite"></span></div>
+        <div id="costTabs" class="cost-tabs" role="group" aria-label="按费用选择棋子"></div>
+        <div class="picker-filters"><input id="search" type="search" placeholder="搜棋子或羁绊" aria-label="搜索棋子"><select id="filter" aria-label="羁绊筛选"><option value="">全部羁绊</option></select></div>
+        <div id="library" class="picker-library" aria-label="当前费用棋子列表"></div>
+      </div>
+    </section>
+    <section>
+      <h2>额外羁绊计数</h2>
+      <div class="toolbar"><select id="extraTrait" aria-label="额外羁绊"></select><button id="addExtra">+1</button></div>
+      <div class="extras" id="extras"></div>
+      <div class="note">用于特殊强化、额外转职或手动修正计数。K/DA 此处每次增加一个星级计数。</div>
+    </section>
+  </div>
+  <section>
+    <h2>羁绊 <span id="activeCount" class="muted"></span></h2>
+    <div class="toolbar"><button id="toggleAll">显示全部</button><button id="unfilter">取消棋子筛选</button><button id="toggleDesc" aria-pressed="true">收起说明</button></div>
+    <div class="trait-source" id="traitSource"></div><div id="traitlist"></div>
+    <div class="note">点击羁绊名称筛选棋子库。K/DA 按星级累计。特殊羁绊与转职仍可用“额外羁绊计数”手动修正。</div>
+  </section>
+</div>
+<section id="optimizer">
+  <h2>阵容穷举 / 自动补羁绊</h2>
+  <p class="note">先在棋盘上放入核心棋子，勾选必须保留的棋子。按当前人口上限补满阵容；已锁定棋子的星级、转职、站位与额外羁绊计数保持不变。</p>
+  <div class="toolbar"><strong id="optLockCount"></strong><button id="optLockAll">全锁</button><button id="optLockNone">全不锁</button></div>
+  <div id="optLocks" class="opt-locks"></div>
+  <div class="note" style="margin:8px 0 12px">沿用额外羁绊：<span id="optExtra"></span></div>
+  <fieldset id="optOptions" class="opt-options">
+    <label>优化目标<select id="optMode"><option value="active">激活羁绊最多</option><option value="tiers">激活档位最多</option></select></label>
+    <label>新增棋子星级<select id="optStars"><option value="1">1 星</option><option value="2" selected>2 星</option><option value="3">3 星</option></select></label>
+    <label>新增棋子最高费用<select id="optFee"><option value="2">2 费</option><option value="3">3 费</option><option value="4">4 费</option><option value="5">5 费</option><option value="7" selected>不限</option></select></label>
+    <label>必须达到的羁绊<select id="optTarget"></select></label>
+    <label>目标档位<select id="optTier"></select></label>
+    <label class="opt-check"><input type="checkbox" id="optSingles"> 单人羁绊也计入评分</label>
+  </fieldset>
+  <div class="note">按所选目标排序，再比较另一项和未达到档位的计数。默认排除仅需1人的独立羁绊计分；不代表实战强度。新增棋子不自动分配转职或特殊可选羁绊。</div>
+  <div class="toolbar" style="margin:12px 0 8px"><button id="optGo" class="opt-primary">开始计算</button><button id="optStop" disabled>停止</button></div>
+  <div id="optStatus" class="note" role="status" aria-live="polite">少量组合完整穷举，大量组合使用近似搜索。</div>
+  <div id="optResults"></div>
+</section>
+
+<section id="database"><h2>游戏数据库</h2><div id="dbInfo" class="db-info"></div><div class="note">仅接受符合本工具 S19 规则的 JSON 数据库。设置可信的 HTTPS JSON 地址后，启动时可自动检查更新。当前没有已核验的国服自动数据源；不会自动使用 TFT 数据覆盖国服。</div><details id="dbSettings" open><summary>更新设置</summary><label class="db-label">数据库地址（HTTPS）<input id="dbUrl" type="url" placeholder="https://…/jcc_s19_database.json" autocomplete="off" spellcheck="false"></label><label class="db-check"><input type="checkbox" id="dbAuto"> 启动时自动检查</label><div class="toolbar"><button id="dbSave">保存设置</button><button id="dbCheck">检查更新</button></div></details><div class="toolbar"><button id="dbImport">导入 JSON</button><button id="dbExport">导出当前数据库</button><input id="dbFile" type="file" accept=".json,application/json" hidden></div><div class="toolbar"><select id="dbHistory" aria-label="历史数据库"></select><button id="dbRestore">切换版本</button></div><div id="dbStatus" role="status" aria-live="polite" class="note"></div><div class="note">更新失败保留当前数据。自动更新只接受更高 revision 的同规则集数据；历史切换会暂停自动检查。切换时按棋子稳定 ID 保留阵容，旧版本中不存在的棋子或转职会移除。数据缓存依赖浏览器本地存储，建议保留导出的 JSON 文件。</div></section><section class="note"><strong>初始内置数据说明</strong><p>基于 TFT 19.1 棋子数据与羁绊数据，结合金铲铲 S19 预告整理。羁绊说明为中文整理，数值参考 <a href="https://tft.ninja/sets/19/traits">TFT 19.1（2026-12-01）</a>、<a href="https://teamfighttactics.leagueoflegends.com/en-us/news/media/tft-set-19-prismatic-tour-overview/">Riot 赛季介绍</a>；爵士乐另列 <a href="https://app-ali.gamehub.wiki/gl/1827873.html">国服预告期第三方资料</a>。国服正式上线前尚未逐个核验。当前版本仅做阵容构筑与羁绊计算，不模拟战斗。英雄头像优先使用公开英雄头像资源；少数非常驻英雄、召唤物、特殊单位或无法稳定映射到公开头像资源的棋子，会显示本地生成的占位头像。</p></section>
+<section class="note">头像来源：<a href="https://tft.ninja/sets/19/units">TFT Ninja S19</a> 赛季原画，联网加载；失败时回退普通头像或文字占位。史密奇不再使用斯莫德头像。<p>自动站位射程参考：<a href="https://tactics.tools/info/set-update">Tactics.tools S19 19.1</a>（2026-12-08，金铲铲正式服未逐个核验）。旧数据库无射程时使用内置同名棋子参考值；未收录射程的新增棋子优先第三排。娑娜不普攻，默认后排。</p></section></main>
+<script type="application/json" id="builtin-db">{"schemaVersion":1,"ruleset":"jcc-s19-v1","season":"S19","seasonName":"棱彩音乐盛典","version":"19.1-preview","revision":1,"updatedAt":"2026-12-01","source":"TFT 19.1 参考数据，金铲铲预览期整理（国服未核验）","region":"preview","units":[{"n":"伊莉丝","c":1,"t":["I","F"],"id":"s19-001","range":1},{"n":"纳尔","c":1,"t":["P","T"],"id":"s19-002","range":4},{"n":"卡特琳娜","c":1,"t":["C","S"],"id":"s19-003","range":1},{"n":"凯隐","c":1,"t":["H","S"],"id":"s19-004","range":1},{"n":"凯南","c":1,"t":["D","B"],"id":"s19-005","range":1},{"n":"可酷伯","c":1,"t":["Y","F"],"id":"s19-006","range":1},{"n":"莉莉娅","c":1,"t":["K","B"],"id":"s19-007","range":1},{"n":"妮蔻","c":1,"t":["K","E","Q"],"id":"s19-008","range":4},{"n":"奥拉夫","c":1,"t":["P","R","J"],"id":"s19-009","range":1},{"n":"瑟提","c":1,"t":["H","F"],"id":"s19-010","range":1},{"n":"塔里克","c":1,"t":["W","J"],"id":"s19-011","range":1},{"n":"韦鲁斯","c":1,"t":["R","E"],"id":"s19-012","range":4},{"n":"芸阿娜","c":1,"t":["I","V"],"id":"s19-013","range":4},{"n":"吉格斯","c":1,"t":["Y","A","V"],"id":"s19-014","range":4},{"n":"佐伊","c":1,"t":["W","A"],"id":"s19-015","range":4},{"n":"安妮","c":2,"t":["I","A","J"],"id":"s19-016","range":1},{"n":"艾希","c":2,"t":["W","V"],"id":"s19-017","range":5},{"n":"卡蜜尔","c":2,"t":["R","S"],"id":"s19-018","range":1},{"n":"伊泽瑞尔","c":2,"t":["H","E"],"id":"s19-019","range":4},{"n":"古拉加斯","c":2,"t":["K","J"],"id":"s19-020","range":1},{"n":"俄洛伊","c":2,"t":["L","F"],"id":"s19-021","range":1},{"n":"贾克斯","c":2,"t":["M","B","V"],"id":"s19-022","range":1},{"n":"卡尔萨斯","c":2,"t":["P","A"],"id":"s19-023","range":4},{"n":"卢锡安","c":2,"t":["Z","U","E"],"id":"s19-024","range":4},{"n":"璐璐","c":2,"t":["Y","O"],"id":"s19-025","range":4},{"n":"拉克丝","c":2,"t":["I","Q"],"id":"s19-026","range":4},{"n":"内瑟斯","c":2,"t":["C","B"],"id":"s19-027","range":1},{"n":"奇亚娜","c":2,"t":["D","N"],"id":"s19-028","range":1},{"n":"烈娜塔","c":2,"t":["C","O"],"id":"s19-029","range":4},{"n":"雷克顿","c":2,"t":["W","F"],"id":"s19-030","range":1},{"n":"莎弥拉","c":2,"t":["C","N","T"],"id":"s19-031","range":4},{"n":"萨勒芬妮","c":2,"t":["ind"],"id":"s19-032","range":4},{"n":"崔丝塔娜","c":2,"t":["Y","U"],"id":"s19-033","range":4},{"n":"阿木木","c":3,"t":["emo"],"id":"s19-034","range":1},{"n":"巴德","c":3,"t":["Z","V"],"id":"s19-035","range":4},{"n":"布隆","c":3,"t":["L","J"],"id":"s19-036","range":1},{"n":"贝蕾亚","c":3,"t":["I","S"],"id":"s19-037","range":1},{"n":"德莱文","c":3,"t":["L","T"],"id":"s19-038","range":4},{"n":"艾克","c":3,"t":["D","J","Q"],"id":"s19-039","range":1},{"n":"伊芙琳","c":3,"t":["K","N"],"id":"s19-040","range":1},{"n":"加里奥","c":3,"t":["Z","F"],"id":"s19-041","range":1},{"n":"奎桑提","c":3,"t":["H","B"],"id":"s19-042","range":1},{"n":"卡莎","c":3,"t":["K","T"],"id":"s19-043","range":5},{"n":"玛尔扎哈","c":3,"t":["comp","Q"],"id":"s19-044","range":4},{"n":"赛娜","c":3,"t":["D","U"],"id":"s19-045","range":4},{"n":"斯维因","c":3,"t":["R","A","F"],"id":"s19-046","range":1},{"n":"辛德拉","c":3,"t":["W","O"],"id":"s19-047","range":4},{"n":"提伯斯","c":3,"t":["I","B"],"id":"s19-048","range":1},{"n":"佛耶戈","c":3,"t":["P","O","S"],"id":"s19-049","range":1},{"n":"阿狸","c":4,"t":["K","O"],"id":"s19-050","range":4},{"n":"阿利斯塔","c":4,"t":["country"],"id":"s19-051","range":1},{"n":"厄斐琉斯之妹·阿露恩","c":4,"t":["H","G","Q"],"id":"s19-052","range":4},{"n":"阿萝拉","c":4,"t":["I","N"],"id":"s19-053","range":4},{"n":"盖伦","c":4,"t":["synth","O"],"id":"s19-054","range":1},{"n":"格雷福斯","c":4,"t":["W","N"],"id":"s19-055","range":2},{"n":"烬","c":4,"t":["C","E"],"id":"s19-056","range":5},{"n":"金克丝","c":4,"t":["I","U"],"id":"s19-057","range":4},{"n":"凯尔","c":4,"t":["P","V"],"id":"s19-058","range":4},{"n":"蕾欧娜","c":4,"t":["K","B","G"],"id":"s19-059","range":1},{"n":"洛克（Locke）","c":4,"t":["R","V"],"id":"s19-060","range":1},{"n":"梅尔","c":4,"t":["RB","A"],"id":"s19-061","range":4},{"n":"希瓦娜","c":4,"t":["I","F"],"id":"s19-062","range":1},{"n":"锤石","c":4,"t":["C","F"],"id":"s19-063","range":1},{"n":"薇恩","c":4,"t":["R","T"],"id":"s19-064","range":5},{"n":"孙悟空","c":4,"t":["X"],"id":"s19-065","range":1},{"n":"霞","c":4,"t":["X","U"],"id":"s19-066","range":4},{"n":"亚索","c":4,"t":["D","S"],"id":"s19-067","range":1},{"n":"永恩","c":4,"t":["H","S"],"id":"s19-068","range":1},{"n":"约里克","c":4,"t":["P","J"],"id":"s19-069","range":1},{"n":"悠米","c":4,"t":["L","E"],"id":"s19-070","range":4},{"n":"扎克","c":4,"t":["W","J"],"id":"s19-071","range":1},{"n":"阿卡丽（K/DA）","c":5,"t":["K"],"id":"s19-072","range":1},{"n":"阿卡丽（真实伤害）","c":5,"t":["D","free"],"id":"s19-073","range":1},{"n":"厄斐琉斯","c":5,"t":["H"],"id":"s19-074","range":5},{"n":"蒙多医生","c":5,"t":["mogul","G"],"id":"s19-075","range":1},{"n":"格温","c":5,"t":["I","heart"],"id":"s19-076","range":2},{"n":"迦娜","c":5,"t":["wind","X","Q"],"id":"s19-077","range":4},{"n":"李青","c":5,"t":["X"],"id":"s19-078","range":1},{"n":"厄运小姐","c":5,"t":["bit","U"],"id":"s19-079","range":4},{"n":"莫德凯撒","c":5,"t":["P"],"id":"s19-080","range":1},{"n":"奈德丽","c":5,"t":["maria","O"],"id":"s19-081","range":6},{"n":"努努和威朗普","c":5,"t":["disco","F"],"id":"s19-082","range":1},{"n":"派克","c":5,"t":["R","N"],"id":"s19-083","range":1},{"n":"芮尔","c":5,"t":["RB","beat"],"id":"s19-084","range":1},{"n":"塔莉垭","c":5,"t":["W","E"],"id":"s19-085","range":4},{"n":"提莫","c":5,"t":["Y","hype"],"id":"s19-086","range":4},{"n":"崔斯特","c":5,"t":["tango","T"],"id":"s19-087","range":4},{"n":"蔚","c":5,"t":["M","J"],"id":"s19-088","range":1},{"n":"弗拉基米尔","c":5,"t":["C","A"],"id":"s19-089","range":2},{"n":"泽丽","c":5,"t":["goth","V"],"id":"s19-090","range":4},{"n":"纳什男爵","c":7,"t":["monster"],"id":"s19-091","range":2},{"n":"洛","c":7,"t":["boy","O"],"id":"s19-092","range":2},{"n":"史密奇","c":7,"t":["Z","S"],"id":"s19-093","range":1},{"n":"娑娜","c":7,"t":["producer","collab"],"id":"s19-094","range":10}],"traits":{"A":{"n":"法师","en":"Arcanist","s":[2,4,6]},"W":{"n":"海洋之歌","en":"Beach Pop","s":[3,5,7]},"B":{"n":"护卫","en":"Bodyguard","s":[2,4,6]},"O":{"n":"编舞师","en":"Choreographer","s":[2,3,4,5]},"C":{"n":"古典乐","en":"Classical","s":[2,4,6]},"M":{"n":"电子舞曲","en":"EDM","s":[2]},"E":{"n":"安可","en":"Encore","s":[2,4]},"F":{"n":"主唱","en":"Frontman","s":[2,4,6]},"X":{"n":"国风","en":"Gu Feng","s":[2,3,4]},"H":{"n":"心之钢","en":"Heartsteel","s":[1,3,5,7]},"U":{"n":"流行歌手（Hitmaker）","en":"Hitmaker","s":[2,4]},"Y":{"n":"高能流行","en":"Hyperpop","s":[2,3,4,5]},"L":{"n":"大触打击乐","en":"Illbeats","s":[2,3,4]},"I":{"n":"离子火花","en":"Ionic Spark","s":[3,5,7,10]},"Z":{"n":"爵士乐","en":"Jazz","s":[2,3,4]},"J":{"n":"主宰","en":"Juggernaut","s":[2,4,6]},"K":{"n":"K/DA","en":"K/DA","s":[3,5,7,10,13,15,21]},"G":{"n":"经纪人","en":"Manager","s":[2,3,4]},"P":{"n":"五杀摇滚","en":"Pentakill","s":[3,5,7]},"Q":{"n":"天才","en":"Prodigy","s":[2,3,4,5]},"RB":{"n":"R&B","en":"R&B","s":[1,2]},"N":{"n":"非主流","en":"Renegade","s":[2,3,4,5]},"R":{"n":"摇滚乐","en":"Rock","s":[3,4,5,7]},"S":{"n":"舞者","en":"Slayer","s":[2,4,6]},"V":{"n":"迅击鼓手","en":"Swiftstriker","s":[2,3,4,5]},"T":{"n":"花式射手","en":"Trickshot","s":[2,3,4]},"D":{"n":"真实伤害","en":"True Damage","s":[3,5]},"bit":{"n":"8位电玩乐","en":"8-Bit","s":[1]},"beat":{"n":"节奏大师","en":"Beat Master","s":[1]},"boy":{"n":"幻翎BOYS","en":"Boy Band","s":[1]},"collab":{"n":"合奏","en":"Collab","s":[3,5]},"comp":{"n":"作曲人","en":"Composer","s":[1]},"country":{"n":"乡村音乐","en":"Country","s":[1]},"disco":{"n":"迪斯科","en":"Disco","s":[1]},"emo":{"n":"情绪摇滚","en":"Emo","s":[1]},"free":{"n":"即兴说唱","en":"Freestyle","s":[1]},"goth":{"n":"哥特","en":"Goth","s":[1]},"hype":{"n":"气氛担当","en":"Hype Man","s":[1]},"ind":{"n":"独立音乐","en":"Indie","s":[1]},"maria":{"n":"流浪乐队","en":"Mariachi","s":[1]},"heart":{"n":"旋律之心","en":"Melodic Heart","s":[1]},"monster":{"n":"怪兽乐队","en":"One Monster Band","s":[1]},"producer":{"n":"制作人","en":"Producer","s":[1]},"mogul":{"n":"唱片大亨","en":"Record Mogul","s":[1]},"synth":{"n":"合成器浪潮","en":"Synthwave","s":[1]},"tango":{"n":"探戈灵魂","en":"Tango","s":[1]},"wind":{"n":"风之祝福","en":"Windblessed","s":[1]}},"imgMap":{"伊莉丝":"Elise","纳尔":"Gnar","卡特琳娜":"Katarina","凯隐":"Kayn","凯南":"Kennen","莉莉娅":"Lillia","妮蔻":"Neeko","奥拉夫":"Olaf","瑟提":"Sett","塔里克":"Taric","韦鲁斯":"Varus","吉格斯":"Ziggs","佐伊":"Zoe","安妮":"Annie","艾希":"Ashe","卡蜜尔":"Camille","伊泽瑞尔":"Ezreal","古拉加斯":"Gragas","俄洛伊":"Illaoi","贾克斯":"Jax","卡尔萨斯":"Karthus","卢锡安":"Lucian","璐璐":"Lulu","拉克丝":"Lux","内瑟斯":"Nasus","奇亚娜":"Qiyana","烈娜塔":"Renata","雷克顿":"Renekton","莎弥拉":"Samira","萨勒芬妮":"Seraphine","崔丝塔娜":"Tristana","阿木木":"Amumu","巴德":"Bard","布隆":"Braum","贝蕾亚":"Briar","德莱文":"Draven","艾克":"Ekko","伊芙琳":"Evelynn","加里奥":"Galio","奎桑提":"KSante","卡莎":"Kaisa","玛尔扎哈":"Malzahar","赛娜":"Senna","斯维因":"Swain","辛德拉":"Syndra","佛耶戈":"Viego","阿狸":"Ahri","阿利斯塔":"Alistar","阿萝拉":"Aurora","盖伦":"Garen","格雷福斯":"Graves","烬":"Jhin","金克丝":"Jinx","凯尔":"Kayle","蕾欧娜":"Leona","梅尔":"Mel","希瓦娜":"Shyvana","锤石":"Thresh","薇恩":"Vayne","孙悟空":"MonkeyKing","霞":"Xayah","亚索":"Yasuo","永恩":"Yone","约里克":"Yorick","悠米":"Yuumi","扎克":"Zac","阿卡丽（K/DA）":"Akali","阿卡丽（真实伤害）":"Akali","厄斐琉斯":"Aphelios","蒙多医生":"DrMundo","格温":"Gwen","迦娜":"Janna","李青":"LeeSin","厄运小姐":"MissFortune","莫德凯撒":"Mordekaiser","奈德丽":"Nidalee","努努和威朗普":"Nunu","派克":"Pyke","芮尔":"Rell","塔莉垭":"Taliyah","提莫":"Teemo","崔斯特":"TwistedFate","蔚":"Vi","弗拉基米尔":"Vladimir","泽丽":"Zeri","娑娜":"Sona","洛":"Rakan","史密奇":""},"traitDescriptions":{"A":["全队法强提升，法师获得更高加成。","全队12%，法师25%","全队18%，法师50%","全队30%，法师75%"],"W":["可放置乐器；相邻友军每3秒回复2%生命。受乐器增益的海洋之歌棋子额外获得攻速和回蓝。","1件乐器","2件乐器","另有周期性海风，为本羁绊棋子治疗并回蓝"],"B":["至少一名护卫存活时，全队获得15护甲与魔抗；护卫加成更高。","22双抗","55双抗","105双抗"],"O":["前两排友军获得护盾，后两排获得伤害增幅；编舞师享受双倍加成。","150护盾 / 6%增伤","225护盾 / 9%增伤","375护盾 / 13%增伤","550护盾 / 18%增伤"],"C":["古典乐棋子使敌人陷入迷醉；每持续6秒迷醉，额外增加1%伤害增幅。","8%增伤；迷醉敌人输出降低10%","20%增伤；迷醉敌人阵亡时治疗古典乐棋子10%生命","35%增伤；迷醉敌人阵亡有15%概率加入备战席"],"M":["改变贾克斯和蔚的技能表现。","强化两名电子舞曲棋子的技能；具体效果因英雄而异"],"E":["技能发射投射物时，追加一次效果较弱的投射物。","追加投射物效力25%","追加投射物效力50%"],"F":["全队增加100生命值；主唱额外获得百分比生命，首次施法后进一步提高。","15% → 25%生命","22% → 40%生命","35% → 60%生命"],"X":["国风棋子的属性随玩家等级提高。","每级2%攻击力/法强、2双抗","再增加每级2%生命","选择两种绘卷之一，其中一种开启升11级的路线"],"H":["不同心之钢成员提供不同的团队属性：瑟提生命、凯隐攻击、伊泽瑞尔暴击、奎桑提双抗、阿露恩法强、永恩全能吸血、厄斐琉斯攻速。","成员提供团队增益","选择1名主推成员，强化其技能","再选择1名主推成员","心之钢棋子额外获得已激活心之钢增益的120%"],"U":["成员获得12%攻击力；装备最多的成员成为大腕，得到更高攻击加成。","1名大腕，20%攻击力","2名大腕，40%攻击力"],"Y":["成员增加生命、攻速；对战结束按星级累积3/6/12/40热力，参与击杀再加1，达到热力等级可领奖。","100生命 / 10%攻速","150生命 / 15%攻速 / 1.5倍热力","200生命 / 20%攻速 / 2.5倍热力","350生命 / 33%攻速 / 3倍热力"],"L":["通过混音台分配音量点数来决定属性；全队享有混音效果的50%。","10点音量","15点音量","18点音量；混音增益提高65%"],"I":["成员提高生命值，并每4秒收到粉丝礼物。","100生命；礼物回复2%生命并提供7%攻速","225生命；个性化礼物提供22%攻击力或法强","400生命；每2场玩家对战奖励金币和消耗品","粉丝登台，特殊效果"],"Z":["每种已激活的非独立羁绊，为全队叠加生命和伤害增幅。","每种：1%生命 / 1%增伤","每种：1.5%生命 / 1.5%增伤","每种：2%生命 / 1.75%增伤"],"J":["主宰的伤害减免随已损失生命值提高。","18%～25%减伤","28%～35%减伤","35%～48%减伤"],"K":["按成员总星级解锁歌曲；战斗开始及第8秒触发歌曲效果。","技能法力消耗降低10%","获得12%最大生命护盾，持续8秒","45%攻速，8秒内衰减","此前歌曲效果提高25%","全体敌人眩晕0.8秒","8秒内造成敌人8%最大生命的魔法伤害","成员升至4星"],"G":["获得聚光灯格；站在其中的友军在开战及每5秒得到奖励。","6%攻击力与法强","额外8法力","额外掉落1金币"],"P":["成员提高攻击力与法强；前若干名低于10%生命的敌人被处决并召唤友方食尸鬼。","15%攻击力/法强；处决2名","30%攻击力/法强；处决3名","35%攻击力/法强；处决4名，首名阵亡敌人改为召唤铁处女；另有棱彩效果"],"Q":["全队获得1点法力回复，天才获得更多。","2点法力回复","3点法力回复","5点法力回复","6点法力回复；最低血量友军获得天才技能伤害10%的治疗"],"RB":["降低全队受到的技能伤害；梅尔和芮尔可形成灵魂链接。","全队受到的技能伤害减少6%","梅尔受到伤害的70%转移给芮尔；芮尔按梅尔伤害的25%回血"],"N":["非主流成员获得精准、暴击率及暴击伤害。","15%暴击率 / 12%暴伤","20%暴击率 / 16%暴伤","25%暴击率 / 20%暴伤","35%暴击率 / 22%暴伤 / 10%减伤"],"R":["召唤物的强度随摇滚乐成员星级提升。","召唤地狱偶像","偶像按成员输出的10%回血","偶像施法时释放大范围冲击","每存活3秒向附近敌人发射两道闪电，复现成员18%的伤害为魔法伤害"],"S":["舞者获得攻速和全能吸血；全能吸血随损失生命增加，最高翻倍。","20%攻速 / 8%全能吸血","35%攻速 / 10%全能吸血","55%攻速 / 12%全能吸血"],"V":["全队获得10%攻速；迅击鼓手每2秒叠加攻速，最多5层。","每层5%","每层8%","每层15%","每层22%"],"T":["攻击和技能可弹射，后续弹射按前一段伤害的比例结算。","弹射1次，22%伤害","弹射1次，30%伤害","弹射2次，每次30%伤害"],"D":["A面胜利、B面失败累积闪耀值；每4回合可兑换奖励或继续积累。","A面：18%额外真伤，击杀+2，胜利+15；B面：失败+20，每次连败额外+4，胜利损失20%闪耀值","A面：30%额外真伤，击杀+4，胜利+20；B面：战后回复2玩家生命并获得2经验。另有棱彩强化"],"bit":["累计团队输出，厄运小姐的伤害按3倍计算。","刷新伤害纪录时发放奖励"],"beat":["芮尔生命降至50%时上马，1.5秒内回满生命。","上马后法力上限减45；每3次普攻造成70%/105%/500%双抗的直线魔法伤害（随星级）"],"boy":["洛拥有可摆放的分身。","随星级召唤2/2/9个分身；继承50%最大生命、造成30%伤害，复制成装、光明装与纹章"],"collab":["娑娜之外的合奏成员每局随机；累计8次造成或受到伤害后受激励，每7次激励获得合奏棋子副本。","12%攻击力与法强","22%攻击力与法强"],"comp":["商店可能刷新不同品质的神秘乐器。","每件乐器为团队增加3%法强，玛尔扎哈双倍；集齐5件且玛尔扎哈造成60000伤害可解锁纳什男爵"],"country":["阿利斯塔专属生存增益。","战斗开始时最强阿利斯塔额外生命超过450，获得15%减伤"],"disco":["全队每秒回复0.8%最大生命。","累计施法6次触发迪斯科狂热，为团队提供125%攻速"],"emo":["阿木木独自站位时更强。","开战时无相邻友军，获得25/40/55双抗（随星级）"],"free":["真实伤害阿卡丽的被动随唱片面改变。","A面获得金币；B面回复玩家生命"],"goth":["泽丽通过蝙蝠窃取敌方攻击力。","每场战斗最强泽丽首次伤害各敌人时窃取其8%攻击力"],"hype":["提莫协助高能流行累积热力。","高能流行成员每造成或承受2500伤害额外获得1热力"],"ind":["萨勒芬妮在每场对战结束后提供随机棋子。","有棋子升至3星时进阶并发放奖励；累计4名三星棋子后成为超级明星"],"maria":["奈德丽根据生命值切换人形与豹形。","生命超过75%施法时进入豹形；低于50%时跳离并恢复人形"],"heart":["格温战斗开始后12秒被迷雾保护，无法被普攻选中。","迷雾内的友军获得10%减伤"],"monster":["纳什男爵占用2个人口且不可阻挡。","首次施法后窃取全体敌人5%/5%/30%攻击力、法强、攻速与暴击率（随星级）"],"producer":["娑娜上场后可指定一支乐队。","获得所选乐队的羁绊；额外攻击力及攻速转化为法强"],"mogul":["立即获得唱片合同，之后每4回合再获得一份。","签约棋子获得5%增伤，击杀给蒙多永久增加25生命；棋子下阵或出售时返还合同"],"synth":["盖伦根据战斗中受到的治疗与护盾获得保护。","生命降至35%时，获得等于此前治疗和护盾总量50%的护盾，持续6秒"],"tango":["崔斯特与最近的友军结成舞伴。","双方获得15%攻速；伤害施加持续3秒的1%灼烧和33%重伤"],"wind":["迦娜开战时向前释放龙卷风。","最强迦娜击飞沿途敌人1.25/1.75/99秒（随星级）"]},"rangeSource":"Tactics.tools TFT S19 19.1 攻击距离参考（2026-12-08）；金铲铲正式服未逐个核验。娑娜不普攻，按资料标注的10格归入后排。"}</script>
+<script>
+const seasonPortraits={"伊莉丝":"elise","纳尔":"gnar","卡特琳娜":"katarina","凯隐":"kayn","凯南":"kennen","可酷伯":"kobuko","莉莉娅":"lillia","妮蔻":"neeko","奥拉夫":"olaf","瑟提":"sett","塔里克":"taric","韦鲁斯":"varus","芸阿娜":"yunara","吉格斯":"ziggs","佐伊":"zoe","安妮":"annie","艾希":"ashe","卡蜜尔":"camille","伊泽瑞尔":"ezreal","古拉加斯":"gragas","俄洛伊":"illaoi","贾克斯":"jax","卡尔萨斯":"karthus","卢锡安":"lucian","璐璐":"lulu","拉克丝":"lux","内瑟斯":"nasus","奇亚娜":"qiyana","烈娜塔":"renata-glasc","雷克顿":"renekton","莎弥拉":"samira","萨勒芬妮":"seraphine","崔丝塔娜":"tristana","阿木木":"amumu","巴德":"bard","布隆":"braum","贝蕾亚":"briar","德莱文":"draven","艾克":"ekko","伊芙琳":"evelynn","加里奥":"galio","奎桑提":"k-sante","卡莎":"kai-sa","玛尔扎哈":"malzahar","赛娜":"senna","斯维因":"swain","辛德拉":"syndra","提伯斯":"tibbers","佛耶戈":"viego","阿狸":"ahri","阿利斯塔":"alistar","厄斐琉斯之妹·阿露恩":"alune","阿萝拉":"aurora","盖伦":"garen","格雷福斯":"graves","烬":"jhin","金克丝":"jinx","凯尔":"kayle","蕾欧娜":"leona","洛克（Locke）":"locke","梅尔":"mel","希瓦娜":"shyvana","锤石":"thresh","薇恩":"vayne","孙悟空":"wukong","霞":"xayah","亚索":"yasuo","永恩":"yone","约里克":"yorick","悠米":"yuumi","扎克":"zac","阿卡丽（K/DA）":"akali-k-da","阿卡丽（真实伤害）":"akali-true-damage","厄斐琉斯":"aphelios","蒙多医生":"dr-mundo","格温":"gwen","迦娜":"janna","李青":"lee-sin","厄运小姐":"miss-fortune","莫德凯撒":"mordekaiser","奈德丽":"nidalee","努努和威朗普":"nunu-willump","派克":"pyke","芮尔":"rell","塔莉垭":"taliyah","提莫":"teemo","崔斯特":"twisted-fate","蔚":"vi","弗拉基米尔":"vladimir","泽丽":"zeri","纳什男爵":"baron-nashor","洛":"rakan","史密奇":"smeech","娑娜":"sona"};
+const IMG_VER = '14.24.1';
+const $ = id => document.getElementById(id);
+const colors = {1:'#aeb9c4',2:'#51c68a',3:'#64a5ff',4:'#cc8bf2',5:'#f2be63',7:'#f58c74'};
+const DB_KEY='jcc-db-v16', CFG_KEY='jcc-db-settings-v16';
+const builtinDb=JSON.parse($('builtin-db').textContent);
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+// Old/cached databases without an explicit range use the S19 reference by exact unit name.
+const referenceRanges=new Map(builtinDb.units.map(u=>[u.n,u.range]));
+function unitRange(u){return Number.isInteger(u.range)&&u.range>=1&&u.range<=100?u.range:referenceRanges.get(u.n)??null;}
+function preferredRows(u){const r=unitRange(u);return r===1?[0,1,2,3]:r===2?[1,2,0,3]:r>=3?[3,2,1,0]:[2,1,3,0];}
+function autoSlot(board,u){for(const row of preferredRows(u))for(let col=0;col<7;col++){const j=row*7+col;if(board[j]===null)return j;}return -1;}
+function rangeLabel(u){const r=unitRange(u);return r===null?'射程未收录':u.n==='娑娜'?'不普攻 · 默认后排':`攻击距离 ${r} 格`;}
+const obj=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
+const clone=o=>JSON.parse(JSON.stringify(o));
+function validateDb(d){
+ const fail=m=>{throw Error('数据库校验失败：'+m)};
+ if(!obj(d)||d.schemaVersion!==1||d.ruleset!=='jcc-s19-v1'||d.season!=='S19')fail('只支持 S19 / schema 1 规则集');
+ const text=(x,max=2000)=>typeof x==='string'&&x.trim().length>0&&x.length<=max;
+ const safeKey=k=>/^[A-Za-z0-9_-]{1,60}$/.test(k)&&!['__proto__','constructor','prototype'].includes(k);
+ if(!Number.isSafeInteger(d.revision)||d.revision<1||!text(d.version,100)||!text(d.seasonName,100)||!text(d.source,300)||!/^\d{4}-\d{2}-\d{2}$/.test(d.updatedAt)||!['preview','jcc'].includes(d.region))fail('版本或来源元数据不完整');
+ if(!obj(d.traits)||!obj(d.traitDescriptions)||!obj(d.imgMap)||!Array.isArray(d.units)||d.units.length<1||d.units.length>200)fail('棋子或羁绊结构错误');
+ const ks=Object.keys(d.traits); if(ks.length<1||ks.length>100||!Object.keys(builtinDb.traits).every(k=>own(d.traits,k)))fail('缺少 S19 固定羁绊键');
+ for(const k of ks){const t=d.traits[k],a=d.traitDescriptions[k];if(!safeKey(k)||!obj(t)||!text(t.n,100)||!text(t.en,100)||!Array.isArray(t.s)||!t.s.length||t.s.length>20||!t.s.every((v,i)=>Number.isInteger(v)&&v>0&&v<=100&&(i===0||v>t.s[i-1]))||!Array.isArray(a)||a.length!==t.s.length+1||!a.every(x=>text(x)))fail('羁绊档位或说明不一致：'+k);}
+ const ids=new Set(),names=new Set();for(const u of d.units){if(!obj(u)||!safeKey(u.id)||ids.has(u.id)||!text(u.n,100)||names.has(u.n)||!own(colors,u.c)||!Array.isArray(u.t)||!u.t.length||u.t.length>15||new Set(u.t).size!==u.t.length||!u.t.every(k=>own(d.traits,k)))fail('棋子编号、费用或羁绊无效');if(own(u,'range')&&(!Number.isInteger(u.range)||u.range<1||u.range>100))fail('攻击距离无效：'+u.n);ids.add(u.id);names.add(u.n);}
+ for(const [k,v] of Object.entries(d.imgMap))if(['__proto__','constructor','prototype'].includes(k)||typeof v!=='string'||!/^([A-Za-z0-9_-]{0,80})$/.test(v))fail('头像键无效');
+ return d;
+}
+function blankState(){return {level:9,board:Array(28).fill(null),extra:{}}}
+function migrateState(s,oldDb,newDb){
+ const n=blankState(), removed=[];if(!obj(s))return {state:n,removed};
+ n.level=Number.isInteger(s.level)&&s.level>=1&&s.level<=11?s.level:9;
+ const seen=new Set();let akali=false;const board=Array.isArray(s.board)?s.board:[];
+ for(let j=0;j<28;j++){const p=board[j];if(!p)continue;const prev=oldDb.units[p.i];if(!prev)continue;const i=newDb.units.findIndex(u=>u.id===prev.id);if(i<0){removed.push(prev.n);continue;}const u=newDb.units[i];if(seen.has(i)||(akali&&u.n.startsWith('阿卡丽'))){removed.push(prev.n);continue;}seen.add(i);if(u.n.startsWith('阿卡丽'))akali=true;
+ const emblems=Array.isArray(p.emblems)?[...new Set(p.emblems.filter(k=>own(newDb.traits,k)&&!u.t.includes(k)))]:[];
+ n.board[j]={i,star:Number.isInteger(p.star)&&p.star>=1&&p.star<=4?p.star:1,emblems,collab:!!p.collab&&!u.t.includes('collab'),sona:u.t.includes('producer')&&own(newDb.traits,p.sona)?p.sona:''};}
+ if(obj(s.extra))for(const [k,v] of Object.entries(s.extra))if(own(newDb.traits,k)&&Number.isSafeInteger(v)&&v>0)n.extra[k]=Math.min(v,1000);
+ return {state:n,removed};
+}
+let activeDb=builtinDb, dbHistory=[], state=blankState(), cfg={url:'',auto:false}, storageWarning='', bootMessage='';
+try{const old=JSON.parse(localStorage.getItem('jcc19-v14')||localStorage.getItem('jcc19-v13')||localStorage.getItem('jcc19-v12')||localStorage.getItem('jcc19-v11')||localStorage.getItem('jcc19-v1'));state=migrateState(old,builtinDb,builtinDb).state;}catch{}
+try{const rec=JSON.parse(localStorage.getItem(DB_KEY));if(rec){activeDb=validateDb(rec.active);state=migrateState(rec.state,activeDb,activeDb).state;dbHistory=(Array.isArray(rec.history)?rec.history:[]).filter(d=>{try{validateDb(d);return true}catch{return false}}).slice(0,5);bootMessage='已恢复本地数据库。';}}catch{activeDb=builtinDb;bootMessage='缓存无效，已回退内置数据库。';}
+try{const c=JSON.parse(localStorage.getItem(CFG_KEY));if(c&&typeof c.url==='string')cfg={url:c.url,auto:c.auto===true};}catch{}
+let units=activeDb.units, traits=activeDb.traits, imgMap=activeDb.imgMap, traitDescriptions=activeDb.traitDescriptions, traitKeys=Object.keys(traits);
+let selected = -1, showAllTraits = false, filter = '', cost = '1', query = '';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opts = (keys, blank='') => (blank ? `<option value="">${blank}</option>` : '') + keys.map(k => `<option value="${k}">${esc(traits[k].n)}</option>`).join('');
+const shortName = n => n.startsWith('厄斐琉斯之妹')?'阿露恩':n==='努努和威朗普'?'努努':n.replace(/（.*?）/g,'').replace(/\s+/g,'').replace(/[·•]/g,'').slice(0,5);
+const ddragon = key => `https://ddragon.leagueoflegends.com/cdn/${IMG_VER}/img/champion/${key}.png`;
+function placeholderSvg(name, cost) {
+  const label = shortName(name);
+  const fill = colors[cost] || '#607080';
+  const text = esc(label);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="140" viewBox="0 0 160 140"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="${fill}" stop-opacity="0.96"/><stop offset="1" stop-color="#203342"/></linearGradient></defs><rect width="160" height="140" rx="20" fill="url(#g)"/><text x="80" y="82" text-anchor="middle" font-size="44" font-family="system-ui, sans-serif" fill="#f3f7fa" font-weight="700">${text}</text></svg>`;
+  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+}
+function legacyImg(u) { const key=own(imgMap,u.n)?imgMap[u.n]:''; return key && u.n!=='史密奇' ? ddragon(key) : placeholderSvg(u.n,u.c); }
+function unitImg(u) {return own(seasonPortraits,u.n)?`https://tft.ninja/img/sets/19/splash/${seasonPortraits[u.n]}.webp`:legacyImg(u);}
+function portraitFallback(el){const u=units.find(u=>u.id===el.dataset.portrait);if(!u)return; const step=Number(el.dataset.fallback||0);if(step>=2)return;el.dataset.fallback=String(step+1);const url=step===0?legacyImg(u):placeholderSvg(u.n,u.c);if(el instanceof HTMLImageElement){el.style.objectPosition='center';el.src=url;}else{el.setAttribute('preserveAspectRatio','xMidYMid slice');el.setAttribute('href',url);}}
+
+function thumbMarkup(u, cls='libthumb') {
+  return `<span class="${cls}"><span class="hexborder" style="--cost:${colors[u.c] || '#566676'}"><span class="hexbody"><img class="heximg" data-portrait="${esc(u.id)}" src="${esc(unitImg(u))}" alt="${esc(u.n)}" loading="lazy"></span></span></span>`;
+}
+function save(){try{localStorage.setItem(DB_KEY,JSON.stringify({active:activeDb,history:dbHistory,state}));storageWarning='';return true}catch{storageWarning='本地存储不可用或空间不足，请导出数据库备份。';if($('dbStatus'))$('dbStatus').textContent=storageWarning;return false}}
+function notify(msg='') { $('notice').textContent = msg; }
+function slots() { return state.board.reduce((sum, p) => sum + (p ? (units[p.i].t.includes('monster') ? 2 : 1) : 0), 0); }
+function unitTraits(p) { return [...new Set([...(units[p.i].t || []), ...(p.emblems || []), ...(p.collab ? ['collab'] : []), ...(p.sona ? [p.sona] : [])])]; }
+function counts() { const c = Object.create(null); for (const p of state.board.filter(Boolean)) for (const t of unitTraits(p)) c[t] = (c[t] || 0) + (t === 'K' ? p.star : 1); for (const [k,v] of Object.entries(state.extra || {})) c[k] = (c[k] || 0) + v; return c; }
+function activeTrait(countMap, k) { return (countMap[k] || 0) >= traits[k].s[0]; }
+// A point-up regular hexagon: width=sqrt(3)*R, vertical pitch=1.5*R.
+// Neighbours use precisely the same vertices, with no arbitrary pixel offsets.
+const R=50, W=Math.sqrt(3)*R, P=3, BW=7.5*W+2*P, BH=6.5*R+2*P;
+function hexPoints(x,y,r=R){const a=Math.sqrt(3)*r/2;return [[x,y-r],[x+a,y-r/2],[x+a,y+r/2],[x,y+r],[x-a,y+r/2],[x-a,y-r/2]].map(([a,b])=>`${a.toFixed(7)},${b.toFixed(7)}`).join(' ')}
+function boardCell(j){const row=Math.floor(j/7), col=j%7;return {x:P+W*(col+.5+(row%2)*.5),y:P+R+row*1.5*R}}
+function renderBoard(){
+ const coords=state.board.map((p,j)=>({...boardCell(j),j,p}));
+ const defs=coords.filter(o=>o.p).map(({x,y,j})=>`<clipPath id="hexclip-${j}" clipPathUnits="userSpaceOnUse"><polygon points="${hexPoints(x,y)}"/></clipPath>`).join('');
+ const base=coords.map(({x,y,j})=>`<polygon points="${hexPoints(x,y)}" fill="${Math.floor(j/7)%2?'#152b38':'#122531'}" stroke="#48606e" stroke-width="1.5" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="1.7" fill="#718d9e"/>`).join('');
+ const portraits=coords.filter(o=>o.p).map(({x,y,j,p})=>{const u=units[p.i],name=shortName(u.n),c=colors[u.c]||'#aeb9c4';return `<g data-piece="${j}" clip-path="url(#hexclip-${j})"><polygon points="${hexPoints(x,y)}" fill="#233c4d"/><text x="${x}" y="${y+2}" font-size="20" fill="#d5e0e9" text-anchor="middle">${esc(name)}</text><image data-portrait="${esc(u.id)}" href="${esc(unitImg(u))}" x="${x-W/2}" y="${y-R}" width="${W}" height="${2*R}" preserveAspectRatio="xMaxYMid slice"/><rect x="${x-W/2}" y="${y+R*.32}" width="${W}" height="${R*.68}" fill="url(#boardShade)"/><text class="unit-title" text-anchor="middle" x="${x}" y="${y+R*.59}" font-size="${name.length>4?10.5:13}">${esc(name)}</text><text class="unit-stars" text-anchor="middle" x="${x}" y="${y-R*.48}" font-size="14">${'★'.repeat(p.star)}</text>${(p.emblems||[]).length?`<text class="unit-title" x="${x+W*.28}" y="${y+4}" font-size="13" text-anchor="middle">转</text>`:''}</g>`}).join('');
+ // Inset each unit outline by half its width; neighbouring colored borders never hide one another.
+ const borders=coords.filter(o=>o.p).map(({x,y,j,p})=>`<polygon points="${hexPoints(x,y,R-2.6)}" fill="none" stroke="${colors[units[p.i].c]}" stroke-width="4.2" stroke-linejoin="round"/>${selected===j?`<polygon points="${hexPoints(x,y,R-7)}" fill="none" stroke="#fff4bc" stroke-width="2.5" stroke-dasharray="5 3"/>`:''}`).join('');
+ const hits=coords.map(({x,y,j,p})=>`<polygon class="hit" role="button" tabindex="0" data-pos="${j}" aria-label="${p?esc(units[p.i].n):'空位 '+(j+1)}" aria-pressed="${selected===j}" points="${hexPoints(x,y)}" fill="transparent"/>`).join('');
+ $('board').innerHTML=`<svg class="board-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BW} ${BH}" aria-label="四行七列六边形棋盘"><defs><linearGradient id="boardShade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#071019" stop-opacity="0"/><stop offset=".8" stop-color="#071019" stop-opacity=".9"/></linearGradient>${defs}</defs>${base}${portraits}${borders}${hits}</svg>`;
+ $('boardLegend').innerHTML=Object.entries(colors).map(([n,c])=>`<span><i style="--cost:${c}"></i>${n}费</span>`).join('');
+}
+function renderEdit() {
+  const p = state.board[selected]; if (!p) { $('edit').innerHTML=''; return; }
+  const u = units[p.i];
+  $('edit').innerHTML = `
+    <div class="toolbar">
+      <div class="edithead">${thumbMarkup(u, 'editthumb')}<div class="meta"><strong>${esc(u.n)}</strong><div class="muted">${u.t.map(t => esc(traits[t].n)).join(' · ')} · ${esc(rangeLabel(u))}</div></div></div>
+      <label>星级 <select id="stars">${[1,2,3,4].map(s => `<option value="${s}" ${p.star===s?'selected':''}>${s}</option>`).join('')}</select></label>
+      <button id="remove">下阵</button><button id="deselect">完成</button>
+    </div>
+    <div class="toolbar"><select id="emblem">${opts(traitKeys.filter(k => !unitTraits(p).includes(k)), '添加转职 / 自定义羁绊')}</select><button id="give">添加</button></div>
+    <div class="extras">${(p.emblems || []).map(k => `<span class="pill">${esc(traits[k].n)}<button data-unequip="${k}">×</button></span>`).join('') || '<span class="muted">暂无额外转职</span>'}</div>
+    ${u.t.includes('producer') ? `<div class="toolbar"><label>娑娜制作人羁绊 <select id="sona">${opts(['W','C','M','X','H','Y','L','I','Z','K','P','RB','R','D'], '未选择')}</select></label></div>` : ''}
+    ${!u.t.includes('collab') ? `<label class="note"><input type="checkbox" id="collab" ${p.collab ? 'checked' : ''}> 本局随机合奏棋子</label>` : ''}
+    <div class="note">点击其他空格可以移动该棋子；点击另一名棋子会交换位置。</div>`;
+  if ($('sona')) $('sona').value = p.sona || '';
+}
+const feeValues=[1,2,3,4,5,7];
+function renderLibrary(resetScroll=false) {
+  const library=$('library'), previousScroll=resetScroll?0:library.scrollTop;
+  const q = query.trim().toLowerCase();
+  const found = units.map((u,i)=>({...u,i})).filter(u => (!cost || u.c===Number(cost)) && (!filter || u.t.includes(filter)) && (!q || [u.n, ...u.t.flatMap(t=>[traits[t].n, traits[t].en])].join(' ').toLowerCase().includes(q)));
+  $('costTabs').querySelectorAll('[data-fee]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fee===cost)));
+  $('pickerCount').textContent=`${found.length} 名${cost?' · '+cost+'费':''}`;
+  const onBoard=new Set(state.board.filter(Boolean).map(p=>p.i));
+  library.innerHTML = feeValues.map(c => {
+    const list = found.filter(u => u.c===c); if (!list.length) return '';
+    return `${cost?'':`<div class="costtitle" style="color:${colors[c]}">${c} 费 · ${list.length} 名</div>`}<div class="unitgrid">${list.map(u => {const on=onBoard.has(u.i);const label=u.n+' · '+u.t.map(t=>traits[t].n).join(' · ')+' · '+rangeLabel(u);return `<button class="unit ${on?'on':''}" style="--cost:${colors[c]}" data-unit="${u.i}" aria-pressed="${on}" aria-label="${esc(label)}" title="${esc(label)}">${thumbMarkup(u)}<strong>${esc(shortName(u.n))}</strong>${on?'<span class="selected-mark" aria-hidden="true">✓</span>':''}</button>`}).join('')}</div>`;
+  }).join('') || '<div class="muted" style="padding:12px 4px">没有符合条件的棋子，试试其他费用或清除筛选。</div>';
+  library.scrollTop=previousScroll;
+}
+let showTraitDescriptions=true;
+function renderTraits(){
+ const c=counts(); $('activeCount').textContent=`${traitKeys.filter(k=>activeTrait(c,k)).length} 个已激活`;
+ $('toggleAll').textContent=showAllTraits?'仅显示已有':'显示全部';
+ $('toggleDesc').textContent=showTraitDescriptions?'收起说明':'展开说明';$('toggleDesc').setAttribute('aria-pressed',String(showTraitDescriptions));
+ const sorted=traitKeys.filter(k=>showAllTraits||c[k]).sort((a,b)=>Number(activeTrait(c,b))-Number(activeTrait(c,a))||(c[b]||0)-(c[a]||0));
+ $('traitlist').innerHTML=sorted.map(k=>{
+ const t=traits[k], n=c[k]||0, current=t.s.filter(v=>v<=n).at(-1), d=traitDescriptions[k];
+ const detail=showTraitDescriptions?`<div class="trait-detail"><p>${esc(d[0])}</p>${t.s.map((v,i)=>`<div class="trait-stage ${v===current?'current':v<=n?'reached':''}"><span class="tier ${v<=n?'on':''}">${v}</span><span>${esc(d[i+1])}</span></div>`).join('')}${k==='Z'&&activeDb.region==='preview'?'<div class="trait-note-extra">国服11月20日预告资料另列：2/3/4档每种羁绊生命+1.5%/2.5%/3.5%，增伤+1%/1.5%/2%。正式服待确认。</div>':''}</div>`:'';
+ return `<div class="trait ${activeTrait(c,k)?'':'off'}"><div><button class="traitname ${activeTrait(c,k)?'active':''}" data-trait="${k}">${esc(t.n)}${k==='K'?'（星级）':''}</button><div>${t.s.map(v=>`<span class="tier ${n>=v?'on':''}">${v}</span>`).join('')}</div></div><span class="count">${n}</span>${detail}</div>`;
+ }).join('')||'<div class="muted">选择棋子后显示羁绊。</div>';
+}
+$('toggleDesc').onclick=()=>{showTraitDescriptions=!showTraitDescriptions;renderTraits();};
+function renderExtras() { $('extras').innerHTML = Object.entries(state.extra || {}).filter(([,v])=>v).map(([k,v]) => `<span class="pill">${esc(traits[k].n)} +${v}<button data-minus="${k}">−</button></span>`).join(''); }
+function render() { $('level').value = state.level; $('pop').textContent=`${slots()}/${state.level} 人口`; $('pop').style.color = slots()>state.level ? '#f58c74' : ''; renderBoard(); renderEdit(); renderTraits(); renderExtras(); renderLibrary(); save(); updateOptimizer(); }
+function add(i) { let existing = state.board.findIndex(p=>p?.i===i); if (existing>=0) { state.board[existing]=null; if (selected===existing) selected=-1; notify(); render(); return; } const u=units[i]; if (u.n.startsWith('阿卡丽') && state.board.some(p=>p && units[p.i].n.startsWith('阿卡丽'))) { notify('两种阿卡丽不能同时上阵。'); return; } const need = u.t.includes('monster') ? 2 : 1; if (slots()+need > state.level) { notify('人口不足，请先提高人口或下阵棋子。'); return; } const empty = autoSlot(state.board,u); if (empty<0) return; state.board[empty]={i,star:1,emblems:[],collab:false,sona:''}; selected=-1; notify(); render(); }
+$('level').innerHTML = Array.from({length:11}, (_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+$('costTabs').innerHTML = feeValues.map(c=>`<button type="button" class="cost-tab" data-fee="${c}" style="--fee:${colors[c]}" aria-pressed="${String(cost===String(c))}">${c}费</button>`).join('')+'<button type="button" class="cost-tab" data-fee="" style="--fee:#d8e4ed" aria-pressed="false">全部</button>';
+$('costTabs').onclick=e=>{const b=e.target.closest('[data-fee]');if(!b)return;cost=b.dataset.fee;renderLibrary(true);};
+$('filter').innerHTML = opts(traitKeys, '全部羁绊');
+$('extraTrait').innerHTML = opts(traitKeys, '选择额外羁绊');
+$('level').onchange = e => { state.level = Number(e.target.value); render(); };
+$('clear').onclick = () => { state.board = Array(28).fill(null); state.extra={}; selected=-1; notify(); render(); };
+$('toggleAll').onclick = () => { showAllTraits = !showAllTraits; renderTraits(); };
+$('unfilter').onclick = () => { filter=''; $('filter').value=''; renderLibrary(true); };
+$('filter').onchange = e => { filter=e.target.value; if(filter)cost=''; renderLibrary(true); };
+$('search').oninput = e => { query=e.target.value; if(query.trim())cost=''; renderLibrary(true); };
+$('addExtra').onclick = () => { const k = $('extraTrait').value; if (k) { state.extra[k] = Math.min(1000,(state.extra[k] || 0) + 1); render(); } };
+$('board').onkeydown = e => { if ((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-pos]')) {e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));} };
+document.addEventListener('error',e=>{if(e.target?.dataset?.portrait)portraitFallback(e.target);},true);
+$('board').onclick = e => { if(suppressBoardClick && e.detail!==0){suppressBoardClick=false;return;} const b = e.target.closest('[data-pos]'); if (!b) return; const j = Number(b.dataset.pos); if (selected===j) selected=-1; else if (selected>=0 && state.board[selected]) { [state.board[j], state.board[selected]] = [state.board[selected], state.board[j]]; selected = j; } else if (state.board[j]) selected=j; render(); };
+// Keep native vertical scrolling until a deliberate long press. Touch events
+// are separate from mouse pointers: a non-passive touchmove can stop scrolling
+// only after the hold, without disabling scrolling for every board gesture.
+const HOLD_MS=450, MOVE_TOL=8;
+let drag=null,suppressBoardClick=false;
+const boardEl=$('board'), svgNS='http://www.w3.org/2000/svg';
+function dragPoint(svg,e){const m=svg.getScreenCTM();return m?new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()):null;}
+function hitAt(svg,p){if(!p)return -1;for(let j=0;j<28;j++){const c=boardCell(j),x=Math.abs(p.x-c.x),y=Math.abs(p.y-c.y);if(x<=W/2+1e-6&&y<=R-x/Math.sqrt(3)+1e-6)return j;}return -1;}
+function cleanDrag(){const d=drag;if(!d)return;drag=null;clearTimeout(d.timer);d.ghost?.remove();d.highlight?.remove();if(d.piece)d.piece.style.opacity='';if(d.kind==='mouse')try{if(boardEl.hasPointerCapture(d.id))boardEl.releasePointerCapture(d.id);}catch{}}
+function beginHold(kind,id,target,pt){if(drag)return;suppressBoardClick=false;const hit=target.closest('[data-pos]');if(!hit)return;const from=Number(hit.dataset.pos),piece=state.board[from];if(!piece)return;const svg=boardEl.querySelector('svg'),p=dragPoint(svg,pt);if(!p)return;const d=drag={kind,id,from,original:piece,svg,p,cx:pt.clientX,cy:pt.clientY,active:false,piece:svg.querySelector(`[data-piece="${from}"]`)};d.timer=setTimeout(()=>{if(drag!==d||!svg.isConnected||state.board[from]!==piece){if(drag===d)cleanDrag();return;}activateDrag(d);},HOLD_MS);}
+function activateDrag(d){d.active=true;suppressBoardClick=true;if(d.kind==='mouse')try{boardEl.setPointerCapture(d.id);}catch{}const c=boardCell(d.from);d.ghost=document.createElementNS(svgNS,'g');d.ghost.setAttribute('class','drag-ghost');if(d.piece){d.ghost.appendChild(d.piece.cloneNode(true));d.piece.style.opacity='.32';}const border=document.createElementNS(svgNS,'polygon');border.setAttribute('points',hexPoints(c.x,c.y,R-2.6));border.setAttribute('fill','none');border.setAttribute('stroke',colors[units[d.original.i].c]);border.setAttribute('stroke-width','4.2');d.ghost.appendChild(border);d.highlight=document.createElementNS(svgNS,'polygon');d.highlight.setAttribute('class','drag-target');d.svg.append(d.highlight,d.ghost);updateDrag(d,{clientX:d.cx,clientY:d.cy});}
+function updateDrag(d,pt){const p=dragPoint(d.svg,pt);if(!p)return;d.ghost.setAttribute('transform',`translate(${p.x-d.p.x} ${p.y-d.p.y})`);const to=hitAt(d.svg,p);if(to>=0){const c=boardCell(to);d.highlight.setAttribute('points',hexPoints(c.x,c.y,R-4));}else d.highlight.removeAttribute('points');}
+function moveHold(d,pt,e){if(!d.active){if(Math.hypot(pt.clientX-d.cx,pt.clientY-d.cy)>MOVE_TOL)cleanDrag();return;}if(!e.cancelable&&d.kind==='touch'){cleanDrag();return;}e.preventDefault();updateDrag(d,pt);}
+function endHold(d,pt,e){const active=d.active,from=d.from,to=hitAt(d.svg,dragPoint(d.svg,pt)),valid=d.svg.isConnected&&state.board[from]===d.original;cleanDrag();if(!active)return;if(e.cancelable)e.preventDefault();suppressBoardClick=true;if(!valid)return;if(to<0){const n=units[state.board[from].i].n;state.board[from]=null;if(selected===from)selected=-1;notify(n+' 已下阵');render();}else if(to!==from){[state.board[to],state.board[from]]=[state.board[from],state.board[to]];if(selected===from)selected=to;else if(selected===to)selected=from;notify('');render();}}
+const findTouch=(list,id)=>Array.from(list).find(t=>t.identifier===id);
+boardEl.addEventListener('touchstart',e=>{if(e.touches.length!==1){cleanDrag();return;}const t=e.changedTouches[0];beginHold('touch',t.identifier,e.target,t);},{passive:true});
+boardEl.addEventListener('touchmove',e=>{const d=drag;if(!d||d.kind!=='touch')return;if(e.touches.length!==1){cleanDrag();return;}const t=findTouch(e.touches,d.id);if(t)moveHold(d,t,e);},{passive:false});
+boardEl.addEventListener('touchend',e=>{const d=drag;if(d?.kind!=='touch')return;const t=findTouch(e.changedTouches,d.id);if(t)endHold(d,t,e);},{passive:false});
+boardEl.addEventListener('touchcancel',e=>{if(drag?.kind==='touch')cleanDrag();},{passive:true});
+boardEl.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||!e.isPrimary||e.button!==0)return;beginHold('mouse',e.pointerId,e.target,e);});
+window.addEventListener('pointermove',e=>{const d=drag;if(d?.kind==='mouse'&&e.pointerId===d.id)moveHold(d,e,e);});
+window.addEventListener('pointerup',e=>{const d=drag;if(d?.kind==='mouse'&&e.pointerId===d.id)endHold(d,e,e);});
+window.addEventListener('pointercancel',e=>{if(drag?.kind==='mouse'&&drag.id===e.pointerId)cleanDrag();});
+boardEl.addEventListener('lostpointercapture',e=>{if(e.target===boardEl&&drag?.kind==='mouse'&&drag.id===e.pointerId)cleanDrag();});
+window.addEventListener('scroll',()=>{if(drag?.kind==='touch'&&!drag.active)cleanDrag();},{capture:true,passive:true});
+window.addEventListener('blur',cleanDrag);
+boardEl.addEventListener('contextmenu',e=>e.preventDefault());
+$('library').addEventListener('dragstart',e=>e.preventDefault());
+$('library').onclick = e => { const b = e.target.closest('[data-unit]'); if (b) add(Number(b.dataset.unit)); };
+$('traitlist').onclick = e => { const b = e.target.closest('[data-trait]'); if (b) { filter = filter===b.dataset.trait ? '' : b.dataset.trait; $('filter').value = filter; if(filter)cost=''; renderLibrary(true); $('quickPicker').scrollIntoView({block:'start'}); } };
+$('extras').onclick = e => { const b = e.target.closest('[data-minus]'); if (!b) return; const k=b.dataset.minus; state.extra[k]--; if (state.extra[k] <= 0) delete state.extra[k]; render(); };
+$('edit').onchange = e => { const p = state.board[selected]; if (!p) return; if (e.target.id==='stars') p.star = Number(e.target.value); else if (e.target.id==='collab') p.collab = e.target.checked; else if (e.target.id==='sona') p.sona = e.target.value; else return; render(); };
+$('edit').onclick = e => { const p = state.board[selected]; if (!p) return; const b = e.target.closest('button'); if (!b) return; if (b.id==='remove') { state.board[selected]=null; selected=-1; } else if (b.id==='deselect') selected=-1; else if (b.id==='give') { const k=$('emblem').value; if (k) (p.emblems ||= []).push(k); } else if (b.dataset.unequip) p.emblems = (p.emblems || []).filter(k => k!==b.dataset.unequip); else return; render(); };
+$('copy').onclick = async () => { const c = counts(); const txt = `S19 金铲铲阵容 ${slots()}/${state.level}人口
+${state.board.filter(Boolean).map(p => units[p.i].n + ' ' + p.star + '星' + ((p.emblems || []).length ? '（' + p.emblems.map(k => traits[k].n).join('、') + '）' : '')).join('、')}
+羁绊：${traitKeys.filter(k => c[k] >= traits[k].s[0]).map(k => c[k] + traits[k].n).join('、')}`; try { await navigator.clipboard.writeText(txt); notify('已复制阵容文本（非游戏导入码）。'); } catch { window.prompt('请复制阵容文本', txt); } };
+// Search module. Uses exactly the same unitTraits and population rules as the board.
+const SEARCH_LIMIT=120000, BEAM_WIDTH=180, TOP_N=12;
+let lockedIds=new Set(), previousBoardIds=new Set(), searchResults=[], resultContext=null, searchToken=0, busy=false, previousSignature='';
+const signature=()=>JSON.stringify(state);
+const unitNeed=i=>units[i].t.includes('monster')?2:1;
+const newPiece=(i,star)=>({i,star,emblems:[],collab:false,sona:''});
+function setSearchStatus(s){$('optStatus').textContent=s;}
+function setBusy(v){busy=v;$('optGo').disabled=v;$('optStop').disabled=!v;$('optOptions').disabled=v;}
+function invalidateSearch(msg='条件已变化，请重新计算。'){
+  ++searchToken;if(busy)setBusy(false);searchResults=[];resultContext=null;$('optResults').innerHTML='';setSearchStatus(msg);
+}
+function updateOptimizer(){
+  const ids=new Set(state.board.filter(Boolean).map(p=>p.i));
+  for(const i of lockedIds)if(!ids.has(i))lockedIds.delete(i);
+  for(const i of ids)if(!previousBoardIds.has(i))lockedIds.add(i);
+  previousBoardIds=ids;
+  const sig=signature();
+  if(previousSignature && previousSignature!==sig)invalidateSearch('棋盘已变化，可重新计算。');
+  previousSignature=sig;
+  $('optLocks').innerHTML=state.board.filter(Boolean).map(p=>`<label class="opt-lock"><input type="checkbox" data-lock="${p.i}" ${lockedIds.has(p.i)?'checked':''}> ${esc(units[p.i].n)} <small>${p.star}★</small></label>`).join('')||'<span class="muted">未上阵棋子，可直接搜索全阵容。</span>';
+  const locked=state.board.filter(p=>p&&lockedIds.has(p.i));
+  $('optLockCount').textContent=`锁定 ${locked.length} 名 / ${locked.reduce((a,p)=>a+unitNeed(p.i),0)} 人口 · 棋盘上限 ${state.level}`;
+  $('optExtra').textContent=Object.entries(state.extra||{}).filter(([,n])=>n>0).map(([k,n])=>`${traits[k].n}+${n}`).join('、')||'无额外羁绊';
+}
+function updateTarget(){const k=$('optTarget').value;$('optTier').innerHTML=k?traits[k].s.map(n=>`<option value="${n}">${n}</option>`).join(''):'<option value="0">不限</option>';$('optTier').disabled=!k;}
+function choose(n,k){if(k<0||k>n)return 0;k=Math.min(k,n-k);let r=1;for(let i=1;i<=k;i++){r=r*(n-i+1)/i;if(r>SEARCH_LIMIT)return SEARCH_LIMIT+1;}return Math.round(r);}
+function estimate(pool,left){const normal=pool.filter(x=>x.need===1).length,monster=pool.length-normal;return choose(normal,left)+monster*choose(normal,left-2);}
+function prepareSearch(){
+  const locked=state.board.map((p,j)=>p&&lockedIds.has(p.i)?{p:JSON.parse(JSON.stringify(p)),j}:null).filter(Boolean);
+  const used=locked.reduce((a,{p})=>a+unitNeed(p.i),0), left=state.level-used;
+  if(left<0)throw Error('锁定棋子已经超过当前人口上限。');
+  const star=Number($('optStars').value), maxFee=Number($('optFee').value), mode=$('optMode').value, singles=$('optSingles').checked;
+  const target=$('optTarget').value, targetIndex=traitKeys.indexOf(target), threshold=Number($('optTier').value)||0;
+  const lockSet=new Set(locked.map(o=>o.p.i)), lockAkali=locked.some(({p})=>units[p.i].n.startsWith('阿卡丽'));
+  const initial=new Int16Array(traitKeys.length), extra=JSON.parse(JSON.stringify(state.extra||{}));
+  for(const [k,v] of Object.entries(extra))if(traits[k])initial[traitKeys.indexOf(k)]+=v;
+  for(const {p} of locked)for(const k of unitTraits(p))initial[traitKeys.indexOf(k)]+=k==='K'?p.star:1;
+  const pool=units.map((u,i)=>({i,need:unitNeed(i),akali:u.n.startsWith('阿卡丽'),inc:u.t.map(k=>[traitKeys.indexOf(k),k==='K'?star:1])})).filter(o=>!lockSet.has(o.i)&&units[o.i].c<=maxFee&&!(lockAkali&&o.akali)&&o.need<=left);
+  const track=traitKeys.map(k=>({s:traits[k].s,score:singles||!(traits[k].s.length===1&&traits[k].s[0]===1)}));
+  return {locked,used,left,star,maxFee,mode,singles,target,targetIndex,threshold,initial,extra,pool,track,level:state.level,lockAkali,sig:signature()};
+}
+function metrics(c,ctx){let active=0,tiers=0,waste=0,progress=0;
+  for(let i=0;i<c.length;i++){const t=ctx.track[i];if(!t.score)continue;const v=c[i];if(!v)continue;let reached=0,next=0;for(const s of t.s){if(v>=s){tiers++;reached=s;}else{next=s;break;}}
+    if(reached)active++;waste+=v-reached;if(next)progress+=(v-reached)/(next-reached);
+  }return {active,tiers,waste,progress};
+}
+function scored(ids,c,ctx,partial=false){const m=metrics(c,ctx);const first=ctx.mode==='tiers'?m.tiers:m.active,second=ctx.mode==='tiers'?m.active:m.tiers;const targetValue=ctx.targetIndex>=0?Math.min(ctx.threshold,c[ctx.targetIndex]):0;
+  // Final ranking is lexicographic: primary, secondary, fewer wasted counts. Partial search also rewards progress toward next threshold.
+  const rank=partial?(first*1000+second*100+m.progress*140-m.waste*2+targetValue*1800):(first*100000+second*1000-m.waste);
+  return {ids,c:new Int16Array(c),...m,rank,targetValue};
+}
+function compare(a,b){return b.rank-a.rank||a.ids.join(',').localeCompare(b.ids.join(','));}
+function offer(best,ids,c,ctx){if(ctx.targetIndex>=0&&c[ctx.targetIndex]<ctx.threshold)return;const x=scored(ids,c,ctx);if(best.length<TOP_N||compare(x,best[best.length-1])<0){best.push(x);best.sort(compare);if(best.length>TOP_N)best.pop();}}
+function inc(c,o,dir){for(const [i,n] of o.inc)c[i]+=dir*n;}
+function* exactSearch(ctx){const best=[],c=new Int16Array(ctx.initial),ids=[];let evaluated=0,visited=0;
+  function* walk(start,left,akali){if(left===0){evaluated++;offer(best,ids.slice(),c,ctx);if(evaluated%256===0)yield {evaluated};return;}
+    if(ctx.pool.length-start<left-1)return;
+    for(let j=start;j<ctx.pool.length;j++){const o=ctx.pool[j];if(o.need>left||(akali&&o.akali))continue;if(++visited%1024===0)yield {evaluated};ids.push(o.i);inc(c,o,1);yield* walk(j+1,left-o.need,akali||o.akali);inc(c,o,-1);ids.pop();}
+  }yield* walk(0,ctx.left,ctx.lockAkali);return {best,evaluated,exact:true};
+}
+function* beamSearch(ctx){const buckets=Array.from({length:ctx.left+1},()=>new Map()),best=[];let evaluated=0,expanded=0;
+  buckets[0].set('',{...scored([],ctx.initial,ctx,true),akali:ctx.lockAkali});
+  for(let used=0;used<ctx.left;used++){
+    const nodes=[...buckets[used].values()].sort(compare).slice(0,BEAM_WIDTH);buckets[used].clear();
+    for(const node of nodes)for(const o of ctx.pool){const at=used+o.need;if(at>ctx.left||node.ids.includes(o.i)||(node.akali&&o.akali))continue;
+      const ids=[...node.ids,o.i].sort((a,b)=>a-b),key=ids.join(',');if(buckets[at].has(key))continue;
+      const c=new Int16Array(node.c);inc(c,o,1);const x=scored(ids,c,ctx,at!==ctx.left);x.akali=node.akali||o.akali;buckets[at].set(key,x);expanded++;if(expanded%256===0)yield {evaluated,expanded,used};
+    }
+    // Keep promising partial lineups; never claim an exhaustive result on this branch.
+    for(let n=used+1;n<Math.min(ctx.left,used+3);n++)if(buckets[n].size>BEAM_WIDTH){const keep=[...buckets[n].entries()].sort((a,b)=>compare(a[1],b[1])).slice(0,BEAM_WIDTH);buckets[n]=new Map(keep);}
+  }
+  for(const n of buckets[ctx.left].values()){evaluated++;offer(best,n.ids,n.c,ctx);if(evaluated%256===0)yield {evaluated,expanded,used:ctx.left};}return {best,evaluated,expanded,exact:false};
+}
+function renderResults(){const ctx=resultContext;if(!ctx)return;
+  $('optResults').innerHTML=searchResults.map((r,j)=>{
+    const labels=traitKeys.map((k,i)=>({k,n:r.c[i],tier:traits[k].s.filter(s=>r.c[i]>=s).pop()})).filter(t=>t.tier&&ctx.track[traitKeys.indexOf(t.k)].score).sort((a,b)=>b.tier-a.tier);
+    const excluded=traitKeys.map((k,i)=>({k,n:r.c[i]})).filter(t=>t.n&&activeTrait({[t.k]:t.n},t.k)&&!ctx.track[traitKeys.indexOf(t.k)].score);
+    return `<article class="opt-result"><div class="opt-result-head"><strong>方案 ${j+1}</strong><span>${r.active} 羁绊 · ${r.tiers} 档</span><button data-apply="${j}">应用</button></div><div class="opt-units">${[...ctx.locked.map(({p})=>({i:p.i,locked:true})),...r.ids.map(i=>({i,locked:false}))].map(({i,locked})=>`<div class="opt-unit ${locked?'locked':''}" title="${esc(units[i].n)}">${thumbMarkup(units[i])}<small>${esc(shortName(units[i].n))}${locked?' · 锁':''}</small></div>`).join('')}</div><div class="opt-chips">${labels.map(t=>`<span>${esc(traits[t.k].n)} ${t.n}${t.n!==t.tier?' / '+t.tier+'档':''}</span>`).join('')||'<span>无计分羁绊</span>'}</div><div class="note">未转化为档位的计数：${r.waste}${excluded.length?' · 另有单人羁绊：'+excluded.map(t=>esc(traits[t.k].n)).join('、'):''}</div></article>`;
+  }).join('');
+}
+async function startSearch(){
+  invalidateSearch('');let ctx;try{ctx=prepareSearch();}catch(e){setSearchStatus(e.message);return;}
+  const total=estimate(ctx.pool,ctx.left),exact=total<=SEARCH_LIMIT,gen=exact?exactSearch(ctx):beamSearch(ctx),token=++searchToken;
+  setBusy(true);setSearchStatus(exact?'全组合穷举中…':'组合量较大，分层束搜索中…');
+  try{while(token===searchToken){const deadline=performance.now()+12;let step;do{step=gen.next();if(step.done)break;}while(performance.now()<deadline);
+    if(step.done){const r=step.value;searchResults=r.best;resultContext=ctx;setBusy(false);setSearchStatus(`${r.exact?'已完成全组合穷举':'已完成近似搜索（不保证全局最优）'} · 检查 ${r.evaluated.toLocaleString()} 个完整阵容${r.exact?'':' · 展开 '+r.expanded.toLocaleString()+' 个候选'} · ${r.best.length?'显示前 '+r.best.length+' 个方案':(r.exact?'没有符合条件的满人口阵容':'未找到符合条件的阵容，可放宽条件重试')}`);renderResults();return;}
+    const p=step.value;setSearchStatus(exact?`穷举中 · 已检查 ${p.evaluated.toLocaleString()} 个完整阵容`:`近似搜索中 · 已展开 ${(p.expanded||0).toLocaleString()} 个候选`);await new Promise(r=>setTimeout(r,0));
+  }}catch(e){if(token===searchToken){setBusy(false);setSearchStatus('计算失败：'+e.message);}}
+}
+function applyResult(j){const ctx=resultContext,r=searchResults[j];if(!ctx||!r||ctx.sig!==signature()){invalidateSearch();return;}
+  const board=Array(28).fill(null);for(const {p,j} of ctx.locked)board[j]=JSON.parse(JSON.stringify(p));for(const i of r.ids){const pos=autoSlot(board,units[i]);if(pos<0)return;board[pos]=newPiece(i,ctx.star);}
+  state.board=board;state.extra=JSON.parse(JSON.stringify(ctx.extra));selected=-1;render();notify('已应用推荐阵容；新增棋子已按攻击距离自动站位。');setSearchStatus('已应用方案 '+(j+1)+'。可调整站位、星级与转职后重新搜索。');$('board').scrollIntoView({block:'center',behavior:'smooth'});
+}
+$('optTarget').innerHTML=opts(traitKeys,'不限目标羁绊');updateTarget();
+$('optLocks').onchange=e=>{if(!e.target.matches('[data-lock]'))return;const i=Number(e.target.dataset.lock);if(e.target.checked)lockedIds.add(i);else lockedIds.delete(i);invalidateSearch();updateOptimizer();};
+$('optLockAll').onclick=()=>{lockedIds=new Set(state.board.filter(Boolean).map(p=>p.i));invalidateSearch();updateOptimizer();};
+$('optLockNone').onclick=()=>{lockedIds.clear();invalidateSearch();updateOptimizer();};
+$('optOptions').onchange=e=>{if(e.target.id==='optTarget')updateTarget();invalidateSearch();};
+$('optGo').onclick=startSearch;$('optStop').onclick=()=>invalidateSearch('已停止计算。');$('optResults').onclick=e=>{const b=e.target.closest('[data-apply]');if(b)applyResult(Number(b.dataset.apply));};
+
+
+function dbStatus(t){$('dbStatus').textContent=t+(storageWarning?' '+storageWarning:'');}
+function dbLabel(d){return `${d.season} · ${d.version} · r${d.revision} · ${d.updatedAt}`;}
+function dbIdentity(d){return `${d.region}:${d.revision}:${d.version}`;}
+function renderDb(){
+ $('versionLabel').textContent=`${activeDb.season} ${activeDb.seasonName} · ${activeDb.version} · ${units.length} 名棋子 · V1.14 PWA版`;
+ $('traitSource').textContent=`当前数值来源：${activeDb.source}（${activeDb.updatedAt}）`;
+ $('dbInfo').innerHTML=`<strong>${esc(dbLabel(activeDb))}</strong><span>${esc(activeDb.source)}</span><span class="muted">${units.length} 名棋子 · ${traitKeys.length} 个羁绊 · ${cfg.url?(cfg.auto?'启动自动检查已开启':'手动检查模式'):'尚未配置在线地址'}</span>`;
+ const versions=[activeDb,...dbHistory,builtinDb].filter((d,i,a)=>a.findIndex(x=>dbIdentity(x)===dbIdentity(d))===i);
+ $('dbHistory').innerHTML=versions.map((d,i)=>`<option value="${i}">${esc(dbLabel(d))}${i===0?'（当前）':''}</option>`).join('');$('dbRestore').disabled=versions.length<2;
+ return versions;
+}
+function switchDb(d){
+ validateDb(d);const old=activeDb, mapped=migrateState(state,old,d), oldLocks=new Set([...lockedIds].map(i=>old.units[i]?.id));
+ invalidateSearch('数据库已变化，请重新计算。');
+ dbHistory=[old,...dbHistory].filter((x,i,a)=>dbIdentity(x)!==dbIdentity(d)&&a.findIndex(y=>dbIdentity(y)===dbIdentity(x))===i).slice(0,5);
+ activeDb=d;units=d.units;traits=d.traits;imgMap=d.imgMap;traitDescriptions=d.traitDescriptions;traitKeys=Object.keys(traits);state=mapped.state;
+ selected=-1;filter='';$('filter').innerHTML=opts(traitKeys,'全部羁绊');$('extraTrait').innerHTML=opts(traitKeys,'选择额外羁绊');$('optTarget').innerHTML=opts(traitKeys,'不限目标羁绊');updateTarget();
+ lockedIds=new Set(state.board.filter(p=>p&&oldLocks.has(units[p.i].id)).map(p=>p.i));previousBoardIds=new Set(state.board.filter(Boolean).map(p=>p.i));previousSignature='';
+ render();renderDb();return mapped.removed;
+}
+function acceptDb(d,online=false){
+ validateDb(d);
+ if(online&&d.region!=='jcc')throw Error('在线更新仅接受标注为 jcc 的国服数据库；TFT / 预览数据不会自动覆盖。');
+ if(online&&d.revision<=activeDb.revision){dbStatus('当前数据库已是该地址提供的同等或更新 revision。未覆盖。');return;}
+ if(!online&&d.region==='preview'&&activeDb.region==='jcc'&&!confirm('此文件是预览数据库，是否手动覆盖国服版本？'))return;
+ const removed=switchDb(d);dbStatus('已载入 '+dbLabel(d)+(removed.length?'；已移除旧棋子：'+removed.join('、'):'；已保留可匹配阵容。'));
+}
+function saveCfg(){const url=$('dbUrl').value.trim();if(url){let u;try{u=new URL(url)}catch{throw Error('请输入完整 HTTPS 地址。')}if(u.protocol!=='https:'||u.username||u.password)throw Error('只接受无账号密码的 HTTPS 地址。');}cfg={url,auto:!!url&&$('dbAuto').checked};$('dbAuto').checked=cfg.auto;try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg))}catch{storageWarning='设置无法持久保存。'}renderDb();}
+let checking=false;
+async function checkDb(){if(checking)return;if(!cfg.url){dbStatus('请先设置可信的国服数据库 HTTPS 地址。');return;}checking=true;$('dbCheck').disabled=true;$('dbImport').disabled=true;$('dbRestore').disabled=true;$('dbSave').disabled=true;
+ const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),12000);dbStatus('正在检查数据库更新…');
+ try{const u=new URL(cfg.url);if(u.protocol!=='https:'||u.username||u.password)throw Error('更新地址必须为 HTTPS');const res=await fetch(u.href,{cache:'no-store',credentials:'omit',signal:ctrl.signal,redirect:'error'});if(!res.ok)throw Error('HTTP '+res.status);const raw=await res.text();if(raw.length>2000000)throw Error('数据库文件过大');acceptDb(JSON.parse(raw),true);}
+ catch(e){dbStatus('更新失败，继续使用当前数据库：'+(e.name==='AbortError'?'请求超时':e.message)+'。请检查网络、地址及跨域权限（CORS）。');}
+ finally{clearTimeout(timer);checking=false;$('dbCheck').disabled=false;$('dbImport').disabled=false;$('dbSave').disabled=false;renderDb();}
+}
+$('dbUrl').value=cfg.url;$('dbAuto').checked=cfg.auto;
+$('dbSave').onclick=()=>{try{saveCfg();dbStatus('更新设置已保存。');}catch(e){dbStatus(e.message)}};
+$('dbCheck').onclick=()=>{try{saveCfg();checkDb();}catch(e){dbStatus(e.message)}};
+$('dbImport').onclick=()=>$('dbFile').click();
+$('dbFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>2000000)throw Error('文件过大');acceptDb(JSON.parse(await f.text()));}catch(e){dbStatus('导入失败，原数据库保留：'+e.message)}finally{e.target.value=''}};
+$('dbExport').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(activeDb,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='jcc_s19_database_r'+activeDb.revision+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};
+$('dbRestore').onclick=()=>{const i=Number($('dbHistory').value);if(!i)return;const d=renderDb()[i];if(!d)return;cfg.auto=false;$('dbAuto').checked=false;try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg))}catch{}const removed=switchDb(d);dbStatus('已切换历史数据库，自动检查已暂停。'+(removed.length?'移除：'+removed.join('、'):''));};
+render();renderDb();dbStatus(bootMessage||'当前使用内置预览数据库。');if(cfg.auto&&cfg.url)checkDb();
+
+</script>
+<script>
+(()=>{
+ const install=document.getElementById('pwaInstall'), notice=document.getElementById('pwaNotice');
+ let promptEvent=null;
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;install.hidden=false;});
+ window.addEventListener('appinstalled',()=>{promptEvent=null;install.hidden=true;notice.textContent='已安装到桌面。';});
+ install.addEventListener('click',async()=>{if(!promptEvent)return;const event=promptEvent;promptEvent=null;install.hidden=true;try{await event.prompt();await event.userChoice;}catch(e){notice.textContent='请通过浏览器菜单安装。';}});
+ if(!('serviceWorker' in navigator)||!window.isSecureContext)return;
+ (async()=>{try{
+  const registration=await navigator.serviceWorker.register('./sw.js');
+  // Updates activate when the old app is closed, avoiding interruption mid-edit.
+  const showUpdate=()=>{notice.textContent='新版已下载，关闭此应用的所有窗口后重新打开即可更新。';};
+  if(registration.waiting)showUpdate();
+  registration.addEventListener('updatefound',()=>{const worker=registration.installing;if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdate();});});
+  await registration.update().catch(()=>{});
+ }catch(e){notice.textContent='离线缓存未启用；联网时仍可使用。';}})();
+})();
+</script>
+</body>
+</html>
