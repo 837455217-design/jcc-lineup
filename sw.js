@@ -1,10 +1,10 @@
-const VERSION='1.14.19';
+const VERSION='1.14.20';
 const PREFIX='jcc-pwa:'+self.registration.scope+':';
 const SHELL=PREFIX+'shell-'+VERSION;
 const IMAGES=PREFIX+'portraits-v1';
 const ROOT=new URL('./',self.registration.scope).href;
 const ENTRY=new URL('index.html',ROOT).href;
-const FILES=['index.html','manifest.webmanifest','icon-01-350-192.png','icon-01-350-512.png','icon-01-350-maskable-512.png','s19-trait-icons.png'].map(x=>new URL(x,ROOT).href);
+const FILES=['index.html','manifest.webmanifest','icon-01-250-192.png','icon-01-250-512.png','icon-01-250-maskable-512.png','s19-trait-icons.png'].map(x=>new URL(x,ROOT).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(SHELL);
  await cache.addAll(FILES.map(url=>new Request(url,{cache:'reload'})));
@@ -19,6 +19,15 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET')return;
  if(req.mode==='navigate'&&(u.href.split('?')[0]===ROOT||u.href.split('?')[0]===ENTRY)){
   event.respondWith((async()=>{const c=await caches.open(SHELL);return await c.match(ENTRY)||fetch(req);})());return;
+ }
+ // Prefer current installation metadata online; retain the precached copy offline.
+ if(u.href===new URL('manifest.webmanifest',ROOT).href){
+  event.respondWith((async()=>{
+   let response;
+   try{response=await fetch(req,{cache:'no-cache'});if(response.ok)return response;}catch{}
+   const c=await caches.open(SHELL);
+   return await c.match(req)||response||new Response(null,{status:503});
+  })());return;
  }
  if(FILES.includes(u.href)){
   event.respondWith((async()=>{const c=await caches.open(SHELL);return await c.match(req)||fetch(req);})());return;
