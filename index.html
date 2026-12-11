@@ -342,7 +342,7 @@ function renderEdit() {
     <div class="extras">${(p.emblems || []).map(k => `<span class="pill">${esc(traits[k].n)}<button data-unequip="${k}">×</button></span>`).join('') || '<span class="muted">暂无额外转职</span>'}</div>
     ${u.t.includes('producer') ? `<div class="toolbar"><label>娑娜音乐总监羁绊 <select id="sona">${opts(['W','C','M','X','H','Y','L','I','Z','K','P','RB','R','D'], '未选择')}</select></label></div>` : ''}
     ${!u.t.includes('collab') ? `<label class="note"><input type="checkbox" id="collab" ${p.collab ? 'checked' : ''}> 本局随机合奏棋子</label>` : ''}
-    <div class="note">点击其他空格可以移动该棋子；点击另一名棋子会交换位置。</div>`;
+    <div class="note">点击另一名弈子可切换选中；点击空格可移动。长按并拖到另一名弈子的位置才会互换。</div>`;
   if ($('sona')) $('sona').value = p.sona || '';
 }
 const feeValues=[1,2,3,4,5,7];
@@ -389,7 +389,7 @@ $('search').oninput = e => { query=e.target.value; if(query.trim())cost=''; rend
 $('addExtra').onclick = () => { const k = $('extraTrait').value; if (k) { state.extra[k] = Math.min(1000,(state.extra[k] || 0) + 1); render(); } };
 $('board').onkeydown = e => { if ((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-pos]')) {e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));} };
 document.addEventListener('error',e=>{if(e.target?.dataset?.portrait)portraitFallback(e.target);},true);
-$('board').onclick = e => { if(suppressBoardClick && e.detail!==0){suppressBoardClick=false;return;} const b = e.target.closest('[data-pos]'); if (!b) return; const j = Number(b.dataset.pos); if (selected===j) selected=-1; else if (selected>=0 && state.board[selected]) { [state.board[j], state.board[selected]] = [state.board[selected], state.board[j]]; selected = j; } else if (state.board[j]) selected=j; render(); };
+$('board').onclick = e => { if(suppressBoardClick && e.detail!==0){suppressBoardClick=false;return;} const b = e.target.closest('[data-pos]'); if (!b) return; const j = Number(b.dataset.pos); if (selected===j) selected=-1; else if (state.board[j]) selected=j; else if (selected>=0 && state.board[selected]) { state.board[j] = state.board[selected]; state.board[selected] = null; selected = j; } render(); };
 // Keep native vertical scrolling until a deliberate long press. Touch events
 // are separate from mouse pointers: a non-passive touchmove can stop scrolling
 // only after the hold, without disabling scrolling for every board gesture.
