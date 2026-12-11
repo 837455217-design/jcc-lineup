@@ -1,4 +1,4 @@
-const VERSION='1.14.1';
+const VERSION='1.14.2';
 const PREFIX='jcc-pwa:'+self.registration.scope+':';
 const SHELL=PREFIX+'shell-'+VERSION;
 const IMAGES=PREFIX+'portraits-v1';
@@ -8,6 +8,7 @@ const FILES=['index.html','manifest.webmanifest','hex-icon-192.png','hex-icon-51
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(SHELL);
  await cache.addAll(FILES.map(url=>new Request(url,{cache:'reload'})));
+ await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const name of await caches.keys())if(name.startsWith(PREFIX+'shell-')&&name!==SHELL)await caches.delete(name);

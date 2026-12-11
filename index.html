@@ -107,6 +107,22 @@ button{cursor:pointer;touch-action:manipulation}button:active{transform:scale(.9
 }
 @media(max-width:360px){.picker-library .libthumb{width:min(39px,98%)}.cost-tab{font-size:11px}.picker-library .unit strong{font-size:9.5px}}
 </style>
+
+<style>
+.trait-select-trigger{width:100%;text-align:left;font-size:13px;line-height:1.2;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trait-select-trigger::after{content:'▾';float:right;color:var(--muted);padding-left:4px}
+.picker-filters .trait-select-trigger{min-height:30px;padding:3px 5px;font-size:12px;border-radius:6px}
+#extraTrait + .trait-select-trigger{width:auto}
+#compactTraits{width:min(440px,calc(100% - 16px));max-height:calc(100dvh - 20px);padding:8px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;overflow:auto;overscroll-behavior:contain}
+#compactTraits::backdrop{background:#050a12b8}
+.compact-trait-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.compact-trait-head h2{font-size:14px;margin:0}
+.compact-trait-head button{min-height:30px;padding:3px 8px;font-size:12px}
+#compactTraitOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#compactTraitOptions button{min-height:34px;padding:4px 3px;font-size:12px;line-height:1.15;border-radius:6px;overflow-wrap:anywhere}
+#compactTraitOptions button[aria-pressed="true"]{border-color:var(--gold);color:#ffe4aa;background:#3b3225}
+@media(max-width:300px){#compactTraitOptions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <main>
@@ -518,5 +534,53 @@ render();renderDb();dbStatus(bootMessage||'当前使用内置预览数据库。'
  }catch(e){notice.textContent='离线缓存未启用；联网时仍可使用。';}})();
 })();
 </script>
+
+<dialog id="compactTraits" aria-labelledby="compactTraitTitle">
+  <div class="compact-trait-head"><h2 id="compactTraitTitle">羁绊筛选</h2><form method="dialog"><button type="submit">关闭</button></form></div>
+  <div id="compactTraitOptions" role="group" aria-labelledby="compactTraitTitle"></div>
+</dialog>
+<script>
+(()=>{
+ const dialog=document.getElementById('compactTraits');
+ if(typeof dialog.showModal!=='function')return;
+ const optsBox=document.getElementById('compactTraitOptions'), title=document.getElementById('compactTraitTitle');
+ const selects=[['filter','羁绊筛选'],['extraTrait','额外羁绊'],['optTarget','必须达到的羁绊']];
+ const buttons=new Map(); let active=null;
+ const sync=select=>{
+   const btn=buttons.get(select);
+   if(!btn)return;
+   btn.textContent=select.selectedOptions[0]?.textContent||btn.dataset.label;
+   btn.disabled=select.disabled;
+   btn.setAttribute('aria-label',btn.dataset.label+'：'+btn.textContent);
+ };
+ document.addEventListener('change',e=>sync(e.target));
+ document.addEventListener('click',()=>queueMicrotask(()=>{for(const select of buttons.keys())sync(select);}));
+ for(const [id,label] of selects){
+    const select=document.getElementById(id), trigger=document.createElement('button');
+    if(!select)continue;
+    trigger.type='button';trigger.className='trait-select-trigger';trigger.dataset.label=label;
+    trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',dialog.id);trigger.setAttribute('aria-expanded','false');
+    buttons.set(select,trigger);select.after(trigger);select.hidden=true;sync(select);
+    new MutationObserver(()=>sync(select)).observe(select,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','selected']});
+    trigger.addEventListener('click',event=>{
+      event.preventDefault();active=select;title.textContent=label;
+      optsBox.replaceChildren(...Array.from(select.options,option=>{
+        const b=document.createElement('button');b.type='button';b.textContent=option.textContent;
+        b.value=option.value;b.disabled=option.disabled;b.setAttribute('aria-pressed',String(option.selected));
+        b.addEventListener('click',()=>{
+          if(select.value!==option.value){select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));}
+          dialog.close();
+        });return b;
+      }));
+      dialog.showModal();
+      trigger.setAttribute('aria-expanded','true');
+      (optsBox.querySelector('[aria-pressed="true"]:not(:disabled)')||optsBox.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
+    });
+ }
+ dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();});
+ dialog.addEventListener('close',()=>{const btn=buttons.get(active);if(btn){btn.setAttribute('aria-expanded','false');btn.focus({preventScroll:true});}active=null;});
+})();
+</script>
+
 </body>
 </html>
