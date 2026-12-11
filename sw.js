@@ -1,10 +1,10 @@
-const VERSION='1.14.21';
+const VERSION='1.14.22';
 const PREFIX='jcc-pwa:'+self.registration.scope+':';
 const SHELL=PREFIX+'shell-'+VERSION;
 const IMAGES=PREFIX+'portraits-v1';
 const ROOT=new URL('./',self.registration.scope).href;
 const ENTRY=new URL('index.html',ROOT).href;
-const FILES=['index.html','manifest.webmanifest','icon-01-300-192.png','icon-01-300-512.png','icon-01-300-maskable-512.png','s19-trait-icons.png'].map(x=>new URL(x,ROOT).href);
+const FILES=['index.html','manifest.webmanifest','icon-01-312-192.png','icon-01-312-512.png','icon-01-312-maskable-512.png','s19-trait-icons.png'].map(x=>new URL(x,ROOT).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(SHELL);
  await cache.addAll(FILES.map(url=>new Request(url,{cache:'reload'})));
