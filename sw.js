@@ -1,4 +1,4 @@
-const VERSION='1.14.12';
+const VERSION='1.14.13';
 const PREFIX='jcc-pwa:'+self.registration.scope+':';
 const SHELL=PREFIX+'shell-'+VERSION;
 const IMAGES=PREFIX+'portraits-v1';
