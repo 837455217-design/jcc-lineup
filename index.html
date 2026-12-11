@@ -123,6 +123,8 @@ button{cursor:pointer;touch-action:manipulation}button:active{transform:scale(.9
 .compact-trait-choice{display:flex;align-items:center;justify-content:flex-start;gap:3px;width:100%;text-align:left}
 .compact-trait-icon{display:block;flex:0 0 14px;width:14px;height:14px;background-image:url("./s19-trait-icons.png");background-repeat:no-repeat;background-size:112px 84px;background-position:var(--trait-icon-pos)}
 .compact-trait-label{flex:1;min-width:0;text-align:center}
+/* Match the 14 px icon and 3 px gap with an equal space on the right. */
+.compact-trait-icon + .compact-trait-label{margin-inline-end:17px}
 #compactTraitOptions button[aria-pressed="true"]{border-color:var(--gold);color:#ffe4aa;background:#3b3225}
 @media(max-width:300px){#compactTraitOptions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
