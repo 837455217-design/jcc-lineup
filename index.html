@@ -127,13 +127,12 @@ button{cursor:pointer;touch-action:manipulation}button:active{transform:scale(.9
 .compact-trait-icon + .compact-trait-label{margin-inline-end:17px}
 #compactTraitOptions button{touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
 .compact-trait-tip{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
-#compactTraitRoster{width:min(360px,calc(100% - 16px));max-height:calc(100dvh - 24px);padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;overflow:auto;overscroll-behavior:contain}
-#compactTraitRoster::backdrop{background:#050a129c}
-#compactTraitRosterList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;gap:4px;margin:0;padding:0}
-#compactTraitRosterList li{display:flex;align-items:center;gap:5px;min-height:30px;padding:3px 5px;border:1px solid var(--line);background:#203342;border-radius:6px;font-size:12px;overflow-wrap:anywhere}
-#compactTraitRosterList strong{flex:0 0 auto;color:var(--fee);font-size:11px}
-#compactTraitRosterEmpty{margin:6px 0;color:var(--muted);font-size:12px}
-@media(max-width:285px){.compact-trait-tip{display:none}#compactTraitRosterList{grid-template-columns:minmax(0,1fr)}}
+#compactTraitRoster{position:fixed;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:min(340px,calc(100% - 20px));max-height:calc(100dvh - 24px);box-sizing:border-box;padding:9px;background:var(--panel);border:1px solid #54697d;border-radius:12px;box-shadow:0 6px 26px #02050bd9;overflow:hidden;pointer-events:none}
+#compactTraitRosterList{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;list-style:none;margin:0;padding:0}
+#compactTraitRosterList li{display:flex;flex:0 0 auto}
+#compactTraitRosterList .compact-roster-thumb{display:block;width:clamp(36px,12vw,48px);aspect-ratio:.8660254038;flex:0 0 auto}
+#compactTraitRosterList .hexborder{padding:2px}
+@media(max-width:285px){.compact-trait-tip{display:none}}
 #compactTraitOptions button[aria-pressed="true"]{border-color:var(--gold);color:#ffe4aa;background:#3b3225}
 @media(max-width:300px){#compactTraitOptions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -562,11 +561,9 @@ render();renderDb();dbStatus(bootMessage||'当前使用内置预览数据库。'
 <dialog id="compactTraits" aria-labelledby="compactTraitTitle">
   <div class="compact-trait-head"><h2 id="compactTraitTitle">羁绊筛选</h2><span class="compact-trait-tip">长按看英雄</span><form method="dialog"><button type="submit">关闭</button></form></div>
   <div id="compactTraitOptions" role="group" aria-labelledby="compactTraitTitle"></div>
-</dialog>
-<dialog id="compactTraitRoster" aria-labelledby="compactTraitRosterTitle">
-  <div class="compact-trait-head"><h2 id="compactTraitRosterTitle"></h2><form method="dialog"><button type="submit">返回羁绊</button></form></div>
-  <ul id="compactTraitRosterList"></ul>
-  <p id="compactTraitRosterEmpty" hidden>当前数据库没有此羁绊的英雄。</p>
+  <div id="compactTraitRoster" role="region" aria-label="羁绊英雄预览" hidden>
+    <ul id="compactTraitRosterList"></ul>
+  </div>
 </dialog>
 <script>
 (()=>{
@@ -575,48 +572,48 @@ render();renderDb();dbStatus(bootMessage||'当前使用内置预览数据库。'
  const optsBox=document.getElementById('compactTraitOptions'), title=document.getElementById('compactTraitTitle');
  const selects=[['filter','羁绊筛选'],['extraTrait','额外羁绊'],['optTarget','必须达到的羁绊']];
  const buttons=new Map(); let active=null;
- const roster=$('compactTraitRoster'), rosterTitle=$('compactTraitRosterTitle'), rosterList=$('compactTraitRosterList'), rosterEmpty=$('compactTraitRosterEmpty');
- let hold=null, suppressClick=false, rosterAnchor=null;
- function stopHold(){if(hold){clearTimeout(hold.timer);hold=null;}}
- function showRoster(button,key,label){
-   if(!dialog.open||roster.open||!key)return false;
+ const roster=$('compactTraitRoster'), rosterList=$('compactTraitRosterList');
+ let hold=null, suppressClick=false;
+ function stopHold(){
+   if(hold){clearTimeout(hold.timer);hold=null;}
+   roster.hidden=true;
+ }
+ function prepareRoster(key,label){
    const current=units.filter(unit=>unit.t.includes(key)).sort((a,b)=>a.c-b.c);
-   rosterTitle.textContent=label+' · '+current.length+' 名英雄';
-   rosterList.replaceChildren(...current.map(unit=>{
-     const row=document.createElement('li'), fee=document.createElement('strong'), name=document.createElement('span');
-     fee.textContent=unit.c+'费';fee.style.setProperty('--fee',colors[unit.c]);name.textContent=unit.n;
-     row.append(fee,name);return row;
-   }));
-   rosterEmpty.hidden=current.length>0;
-   rosterAnchor=button;
-   roster.showModal();
-   return true;
+   roster.setAttribute('aria-label',label+' · '+current.length+' 名英雄');
+   rosterList.innerHTML=current.map(unit=>'<li>'+thumbMarkup(unit,'compact-roster-thumb').replace(' loading="lazy"',' loading="eager"')+'</li>').join('');
+   return current.length>0;
  }
  function enableRoster(button,option){
-   const show=()=>showRoster(button,option.value,option.textContent);
    button.setAttribute('aria-keyshortcuts','Shift+F10');
    button.addEventListener('pointerdown',event=>{
      if(!event.isPrimary||event.button!==0)return;
      stopHold();
+     const hasHeroes=prepareRoster(option.value,option.textContent);
+     if(!hasHeroes)return;
      hold={id:event.pointerId,x:event.clientX,y:event.clientY,timer:setTimeout(()=>{
-       if(show())suppressClick=true;
-       stopHold();
+       if(hold&&dialog.open){roster.hidden=false;suppressClick=true;}
      },480)};
    });
-   button.addEventListener('contextmenu',event=>{
-     event.preventDefault();
-     if(event.pointerType!=='touch'&&event.pointerType!=='pen')show();
-   });
+   button.addEventListener('contextmenu',event=>event.preventDefault());
    button.addEventListener('keydown',event=>{
-     if((event.shiftKey&&event.key==='F10')||event.key==='ContextMenu'){event.preventDefault();show();}
+     if(event.shiftKey&&event.key==='F10'){
+       event.preventDefault();
+       if(!event.repeat&&prepareRoster(option.value,option.textContent))roster.hidden=false;
+     }
    });
  }
  document.addEventListener('pointerdown',()=>{suppressClick=false;stopHold();},true);
- document.addEventListener('pointermove',e=>{if(hold&&e.pointerId===hold.id&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9)stopHold();},{passive:true,capture:true});
+ document.addEventListener('pointermove',e=>{
+   if(hold&&e.pointerId===hold.id&&roster.hidden&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9)stopHold();
+ },{passive:true,capture:true});
  for(const name of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(name,e=>{if(hold&&e.pointerId===hold.id)stopHold();},true);
+ document.addEventListener('pointerout',e=>{if(hold&&e.pointerId===hold.id&&!e.relatedTarget)stopHold();},true);
+ document.addEventListener('keyup',e=>{if(e.key==='F10'||e.key==='Shift')stopHold();},true);
+ window.addEventListener('blur',stopHold);
  dialog.addEventListener('scroll',stopHold,{passive:true});
+ dialog.addEventListener('close',stopHold);
  document.addEventListener('click',e=>{if(suppressClick&&e.detail!==0){suppressClick=false;e.preventDefault();e.stopImmediatePropagation();}},true);
- roster.addEventListener('close',()=>{if(dialog.open)rosterAnchor?.focus({preventScroll:true});rosterAnchor=null;});
  const iconCells=new Map([["A",0],["W",1],["B",2],["O",3],["C",4],["M",5],["E",6],["F",7],["X",8],["H",9],["U",10],["Y",11],["L",12],["I",13],["Z",14],["J",15],["K",16],["G",17],["P",18],["Q",19],["RB",20],["N",21],["R",22],["S",23],["V",24],["T",25],["D",26],["bit",27],["beat",28],["boy",29],["collab",30],["comp",31],["country",32],["disco",33],["emo",34],["free",35],["goth",36],["hype",37],["ind",38],["maria",39],["heart",40],["monster",41],["producer",42],["mogul",43],["synth",44],["tango",45],["wind",46]]);
  const sync=select=>{
    const btn=buttons.get(select);
