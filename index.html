@@ -132,6 +132,14 @@ button{cursor:pointer;touch-action:manipulation}button:active{transform:scale(.9
 #compactTraitRosterList li{display:flex;flex:0 0 auto}
 #compactTraitRosterList .compact-roster-thumb{display:block;width:clamp(36px,12vw,48px);aspect-ratio:.8660254038;flex:0 0 auto}
 #compactTraitRosterList .hexborder{padding:2px}
+#compactTraitRosterList:empty,#compactTraitRosterTiers:empty{display:none}
+.compact-roster-heading{font-size:14px;line-height:1.2;margin:0 0 5px;color:#f3f7fa}
+#compactTraitRosterDescription{font-size:12px;line-height:1.42;margin:0;color:#dce8f0;overflow-wrap:anywhere}
+#compactTraitRosterTiers{display:grid;gap:3px;margin:6px 0 0;padding:0;list-style:none}
+#compactTraitRosterTiers li{display:flex;align-items:baseline;gap:6px;color:#dce8f0;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+#compactTraitRosterTiers strong{flex:0 0 20px;text-align:center;border-radius:4px;background:#293b4d;color:#ffdf9f;font-variant-numeric:tabular-nums}
+#compactTraitRosterTiers span{min-width:0}
+#compactTraitRosterList:not(:empty){margin-top:8px;padding-top:7px;border-top:1px solid var(--line)}
 @media(max-width:285px){.compact-trait-tip{display:none}}
 #compactTraitOptions button[aria-pressed="true"]{border-color:var(--gold);color:#ffe4aa;background:#3b3225}
 @media(max-width:300px){#compactTraitOptions{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -559,10 +567,13 @@ render();renderDb();dbStatus(bootMessage||'当前使用内置预览数据库。'
 </script>
 
 <dialog id="compactTraits" aria-labelledby="compactTraitTitle">
-  <div class="compact-trait-head"><h2 id="compactTraitTitle">羁绊筛选</h2><span class="compact-trait-tip">长按看英雄</span><form method="dialog"><button type="submit">关闭</button></form></div>
+  <div class="compact-trait-head"><h2 id="compactTraitTitle">羁绊筛选</h2><span class="compact-trait-tip">长按看详情</span><form method="dialog"><button type="submit">关闭</button></form></div>
   <div id="compactTraitOptions" role="group" aria-labelledby="compactTraitTitle"></div>
-  <div id="compactTraitRoster" role="region" aria-label="羁绊英雄预览" hidden>
-    <ul id="compactTraitRosterList"></ul>
+  <div id="compactTraitRoster" role="region" aria-labelledby="compactTraitRosterName" hidden>
+    <h3 class="compact-roster-heading" id="compactTraitRosterName"></h3>
+    <p id="compactTraitRosterDescription"></p>
+    <ul id="compactTraitRosterTiers" aria-label="羁绊档位"></ul>
+    <ul id="compactTraitRosterList" aria-label="羁绊英雄"></ul>
   </div>
 </dialog>
 <script>
@@ -573,6 +584,7 @@ render();renderDb();dbStatus(bootMessage||'当前使用内置预览数据库。'
  const selects=[['filter','羁绊筛选'],['extraTrait','额外羁绊'],['optTarget','必须达到的羁绊']];
  const buttons=new Map(); let active=null;
  const roster=$('compactTraitRoster'), rosterList=$('compactTraitRosterList');
+ const rosterName=$('compactTraitRosterName'), rosterDescription=$('compactTraitRosterDescription'), rosterTiers=$('compactTraitRosterTiers');
  let hold=null, suppressClick=false;
  function stopHold(){
    if(hold){clearTimeout(hold.timer);hold=null;}
@@ -580,9 +592,16 @@ render();renderDb();dbStatus(bootMessage||'当前使用内置预览数据库。'
  }
  function prepareRoster(key,label){
    const current=units.filter(unit=>unit.t.includes(key)).sort((a,b)=>a.c-b.c);
-   roster.setAttribute('aria-label',label+' · '+current.length+' 名英雄');
+   const description=traitDescriptions[key]||[], stages=traits[key]?.s||[];
+   rosterName.textContent=label;
+   rosterDescription.textContent=description[0]||'暂无羁绊说明。';
+   rosterTiers.replaceChildren(...stages.flatMap((threshold,i)=>{
+     if(!description[i+1])return [];
+     const row=document.createElement('li'), tier=document.createElement('strong'), effect=document.createElement('span');
+     tier.textContent=threshold;effect.textContent=description[i+1];row.append(tier,effect);return [row];
+   }));
    rosterList.innerHTML=current.map(unit=>'<li>'+thumbMarkup(unit,'compact-roster-thumb').replace(' loading="lazy"',' loading="eager"')+'</li>').join('');
-   return current.length>0;
+   return Boolean(traits[key]||current.length);
  }
  function enableRoster(button,option){
    button.setAttribute('aria-keyshortcuts','Shift+F10');
